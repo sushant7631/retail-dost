@@ -1,0 +1,43 @@
+# Fly.io config for Retail Dost.
+# Change `app` if that name is already taken: fly apps create your-own-name
+# syd is Sydney, close to the fictional shop.
+# min_machines_running = 1 keeps a machine awake so a judge can call any time.
+# That is not free. Fly shows the price before you confirm.
+
+app = "retail-dost"
+primary_region = "syd"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8000"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "2s"
+    grace_period = "15s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+# Optional: keep callback requests after a restart.
+# 1. fly volumes create dost_callbacks --region syd --size 1
+# 2. Uncomment the mount below.
+# 3. fly secrets set CALLBACKS_PATH=/data/callbacks.json
+# Do not mount over /app/data. That would hide the shop catalogue.
+#
+# [mounts]
+#   source = "dost_callbacks"
+#   destination = "/data"

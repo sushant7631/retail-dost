@@ -1,0 +1,21 @@
+{
+  "name": "ai-phone-agent-conversation-relay",
+  "version": "1.0.0",
+  "description": "A Node.js server that powers an AI phone agent using Twilio Conversation Relay",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "keywords": ["twilio", "conversation-relay", "openai", "voice", "ai"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-ws": "^5.0.2",
+    "openai": "^4.77.3",
+    "twilio": "^5.3.6"
+  }
+}

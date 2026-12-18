@@ -1,0 +1,38 @@
+Retail Dost
+Copyright (c) 2026 Sushant
+
+This project is licensed under the MIT License. See the LICENSE file.
+
+The phone-call flow is adapted from Twilio's Node.js Conversation Relay sample:
+
+  https://github.com/twilio-samples/ai-phone-agent-conversation-relay-javascript
+  Commit 0ecf9a8fc8c4ee351ae3bd2ef55a97163b936f55
+  Copied 17 December 2026
+
+An unchanged copy of the sample files we started from is in
+vendor/twilio-conversation-relay-starter/.
+
+That sample's package.json declares:
+
+  "license": "ISC"
+
+The sample repository does not ship a LICENSE file (GitHub reports no
+licence for this commit). The ISC terms below apply to those vendored
+sample files. They do not replace the MIT licence for the rest of Retail Dost.
+
+ISC License
+
+Copyright (c) Twilio, Inc. and contributors of
+twilio-samples/ai-phone-agent-conversation-relay-javascript
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
