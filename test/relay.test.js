@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -50,6 +52,41 @@ async function waitFor(check, label) {
 
 function spokenText(messages) {
   return messages.filter((message) => message.type === 'text').map((message) => message.token).join('');
+}
+
+function wsUpgrade(port, { path: requestPath = '/ws', headers = {} } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port,
+      path: requestPath,
+      method: 'GET',
+      headers: {
+        Connection: 'Upgrade',
+        Upgrade: 'websocket',
+        'Sec-WebSocket-Version': '13',
+        'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64'),
+        ...headers,
+      },
+    });
+    req.on('upgrade', (_res, socket) => {
+      socket.destroy();
+      resolve({ status: 101, upgraded: true, body: '' });
+    });
+    req.on('response', (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => {
+        resolve({
+          status: res.statusCode,
+          upgraded: false,
+          body: Buffer.concat(chunks).toString(),
+        });
+      });
+    });
+    req.on('error', reject);
+    req.end();
+  });
 }
 
 test('status page, health, and Conversation Relay TwiML', async () => {
@@ -139,6 +176,89 @@ test('Twilio signature is checked when a token is configured', async () => {
       body: new URLSearchParams(wrongAccount),
     });
     assert.equal(rejected.status, 403);
+  } finally {
+    await close(server);
+  }
+});
+
+test('websocket upgrade checks the Twilio signature only when validation is on', async () => {
+  const token = 'test-auth-token';
+  const app = createApp({
+    client: null,
+    domain: '',
+    twilioAuthToken: token,
+    validateSignature: true,
+    anthropicConfigured: false,
+  });
+  const server = await listen(app);
+  try {
+    const port = server.address().port;
+    const host = `127.0.0.1:${port}`;
+    const wssUrl = `wss://${host}/ws`;
+    const httpsUrl = `https://${host}/ws`;
+
+    const unsigned = await wsUpgrade(port);
+    assert.equal(unsigned.upgraded, false);
+    assert.equal(unsigned.status, 403);
+
+    const wrong = await wsUpgrade(port, {
+      headers: { 'X-Twilio-Signature': 'not-a-signature' },
+    });
+    assert.equal(wrong.upgraded, false);
+    assert.equal(wrong.status, 403);
+
+    const slashed = twilio.getExpectedTwilioSignature(token, `wss://${host}/ws/`, {});
+    const slashRejected = await wsUpgrade(port, {
+      headers: { 'X-Twilio-Signature': slashed },
+    });
+    assert.equal(slashRejected.upgraded, false);
+    assert.equal(slashRejected.status, 403);
+
+    const exactOnSlashedPath = await wsUpgrade(port, {
+      path: '/ws/',
+      headers: { 'X-Twilio-Signature': twilio.getExpectedTwilioSignature(token, wssUrl, {}) },
+    });
+    assert.equal(exactOnSlashedPath.status, 101);
+    assert.equal(exactOnSlashedPath.upgraded, true);
+
+    const wssSignature = twilio.getExpectedTwilioSignature(token, wssUrl, {});
+    const accepted = await wsUpgrade(port, {
+      headers: {
+        'X-Twilio-Signature': wssSignature,
+        'X-Forwarded-Proto': 'http',
+      },
+    });
+    assert.equal(accepted.status, 101);
+    assert.equal(accepted.upgraded, true);
+
+    const httpsSignature = twilio.getExpectedTwilioSignature(token, httpsUrl, {});
+    const httpsForm = await wsUpgrade(port, {
+      headers: { 'X-Twilio-Signature': httpsSignature },
+    });
+    assert.equal(httpsForm.status, 101);
+    assert.equal(httpsForm.upgraded, true);
+
+    const publicHostName = 'retail-dost.fly.dev';
+    const forwardedSignature = twilio.getExpectedTwilioSignature(token, `wss://${publicHostName}/ws`, {});
+    const forwarded = await wsUpgrade(port, {
+      headers: {
+        'X-Forwarded-Host': publicHostName,
+        'X-Forwarded-Proto': 'http',
+        'X-Twilio-Signature': forwardedSignature,
+      },
+    });
+    assert.equal(forwarded.status, 101);
+    assert.equal(forwarded.upgraded, true);
+
+    const internalSignature = twilio.getExpectedTwilioSignature(token, `wss://${host}/ws`, {});
+    const spoofedHost = await wsUpgrade(port, {
+      headers: {
+        'X-Forwarded-Host': publicHostName,
+        'X-Twilio-Signature': internalSignature,
+      },
+    });
+    assert.equal(spoofedHost.upgraded, false);
+    assert.equal(spoofedHost.status, 403);
   } finally {
     await close(server);
   }
