@@ -116,7 +116,7 @@ fly secrets set ANTHROPIC_API_KEY=your-key TWILIO_ACCOUNT_SID=your-sid TWILIO_AU
 Callback requests are saved on the machine's disk. A new deploy can wipe them. To keep them, create a one-gigabyte volume and uncomment the mount at the bottom of `fly.toml`, then set `CALLBACKS_PATH=/data/callbacks.json`. Do not mount the volume over `/app/data`, or the shop catalogue will disappear.
 
 ```bash
-fly volumes create dost_callbacks --region syd --size 1
+fly volumes create dost_callbacks --region sin --size 1
 ```
 
 ### C. Railway
@@ -272,7 +272,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `data/callbacks.json` | Created when someone asks for a callback. Not committed. |
 | `.env.example` | The list of keys. Copy to `.env`. |
 | `Dockerfile` | How Fly.io and Railway run the app. |
-| `fly.toml` | Fly.io, Sydney, always on. |
+| `fly.toml` | Fly.io, Singapore, always on. |
 | `railway.toml` | Railway, using the same Dockerfile. |
 | `test/` | Checks for the tools and a mocked phone call. |
 | `helpers/mock-llm.js` | Stand-in model used only by the tests. |
