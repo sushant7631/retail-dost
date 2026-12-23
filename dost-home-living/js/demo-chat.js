@@ -1,0 +1,237 @@
+// No-key demo answers. This is not the agent network.
+// It reads the same Shop functions as the page, so a visitor without an API key
+// can still ask about stock, price, orders and store information.
+// The official assistant stays on the page for visitors who add a key, and for
+// the conformance check, which types a key and expects a model request.
+
+import { Language } from "./language.js";
+
+/**
+ * Answers shop questions from the JSON, in the visitor's language.
+ */
+export class DemoChat {
+  /**
+   * :param shop: The loaded Shop.
+   */
+  constructor(shop) {
+    this.shop = shop;
+    this.pendingCallback = null;
+  }
+
+  /**
+   * Answer one visitor message.
+   *
+   * :param text: What the visitor typed.
+   * :return: The reply text.
+   */
+  answer(text) {
+    const message = String(text || "").trim();
+    const lang = Language.replyLanguage(message);
+    if (!message) {
+      return DemoChat.say(lang, {
+        en: "Please type a product name, an order number, or a question about the shop.",
+        hi: "कृपया उत्पाद का नाम, ऑर्डर नंबर, या दुकान के बारे में प्रश्न लिखें।",
+        hinglish: "Product ka naam, order number, ya shop ke baare mein sawaal likhiye.",
+      });
+    }
+    if (this.pendingCallback) {
+      return this.finishCallback(message, lang);
+    }
+    if (DemoChat.wantsCallback(message)) {
+      this.pendingCallback = { step: "name", name: "", phone: "", reason: message };
+      return DemoChat.say(lang, {
+        en: "I can save a staff callback. What name should we use?",
+        hi: "मैं स्टाफ कॉलबैक सहेज सकता हूँ। किस नाम से कॉल करें?",
+        hinglish: "Main staff callback save kar sakta hoon. Kis naam se call karein?",
+      });
+    }
+    const orderAnswer = this.answerOrder(message, lang);
+    if (orderAnswer) {
+      return orderAnswer;
+    }
+    const storeAnswer = this.answerStore(message, lang);
+    if (storeAnswer) {
+      return storeAnswer;
+    }
+    return this.answerProduct(message, lang);
+  }
+
+  /**
+   * Continue a callback after the visitor asked for one.
+   *
+   * :param message: The latest visitor message.
+   * :param lang: Reply language.
+   * :return: The reply text.
+   */
+  finishCallback(message, lang) {
+    const pending = this.pendingCallback;
+    if (pending.step === "name") {
+      pending.name = message;
+      pending.step = "phone";
+      return DemoChat.say(lang, {
+        en: "What phone number should staff use?",
+        hi: "स्टाफ किस फ़ोन नंबर पर कॉल करे?",
+        hinglish: "Staff kis phone number par call kare?",
+      });
+    }
+    pending.phone = message;
+    const saved = this.shop.saveCallback({
+      name: pending.name,
+      phone: pending.phone,
+      reason: pending.reason,
+    });
+    this.pendingCallback = null;
+    if (!saved.ok) {
+      return saved.reason;
+    }
+    return DemoChat.say(lang, {
+      en: `I saved a callback request for ${saved.callback.name}. A staff member will call ${saved.callback.phone}. This page cannot promise a clock time.`,
+      hi: `${saved.callback.name} के लिए कॉलबैक सहेज लिया है। स्टाफ ${saved.callback.phone} पर कॉल करेगा। यह पेज समय नहीं बता सकता।`,
+      hinglish: `${saved.callback.name} ke liye callback save ho gaya. Staff ${saved.callback.phone} par call karega. Yeh page time nahi bata sakta.`,
+    });
+  }
+
+  /**
+   * Answer an order question when the message looks like one.
+   *
+   * :param message: Visitor text.
+   * :param lang: Reply language.
+   * :return: Reply text, or "" when this is not an order question.
+   */
+  answerOrder(message, lang) {
+    const looksLikeOrder = /(order|ऑर्डर|आर्डर)/i.test(message) || /[0-9०-९]{3,}/.test(message);
+    if (!looksLikeOrder) {
+      return "";
+    }
+    const result = this.shop.lookUpOrder(message);
+    if (result.needsConfirmation) {
+      return DemoChat.say(lang, {
+        en: `${result.reason} I will not guess a nearby order.`,
+        hi: "कृपया पूरा ऑर्डर नंबर अंकों में बताइए। मैं पास वाला ऑर्डर नहीं चुनूँगा।",
+        hinglish: "Poora order number digits mein bataiye. Main paas wala order nahi chununga.",
+      });
+    }
+    if (!result.ok) {
+      return DemoChat.say(lang, {
+        en: `${result.reason} I can save a staff callback if you want.`,
+        hi: "उस नंबर का कोई ऑर्डर नहीं मिला। चाहें तो स्टाफ कॉलबैक सहेज सकता हूँ।",
+        hinglish: "Us number ka koi order nahi mila. Chahein to staff callback save kar sakta hoon.",
+      });
+    }
+    const order = result.order;
+    const windowText = order.window ? order.window : "";
+    return DemoChat.say(lang, {
+      en: `Order ${order.order_no} is ${order.item}. Status: ${order.status}. Delivery: ${order.delivery_date}${windowText ? `, ${windowText}` : ""}.`,
+      hi: `ऑर्डर ${order.order_no}: ${order.item}। स्थिति: ${order.status}। डिलीवरी: ${order.delivery_date}${windowText ? `, ${windowText}` : ""}।`,
+      hinglish: `Order ${order.order_no}: ${order.item}. Status: ${order.status}. Delivery: ${order.delivery_date}${windowText ? `, ${windowText}` : ""}.`,
+    });
+  }
+
+  /**
+   * Answer hours, address, delivery or returns from the store block.
+   *
+   * :param message: Visitor text.
+   * :param lang: Reply language.
+   * :return: Reply text, or "" when this is not a store question.
+   */
+  answerStore(message, lang) {
+    const text = message.toLowerCase();
+    let topic = "";
+    if (/(hour|open|समय|खुल|khul|kab khul)/i.test(text)) {
+      topic = "hours";
+    } else if (/(address|where|पता|kahan|kaha)/i.test(text)) {
+      topic = "address";
+    } else if (/(return|refund|वापस|वापसी)/i.test(text)) {
+      topic = "returns";
+    } else if (/(deliver|डिलीवरी|delivery)/i.test(text) && !/(order|ऑर्डर)/i.test(text)) {
+      topic = "delivery";
+    }
+    if (!topic) {
+      return "";
+    }
+    const info = this.shop.storeInfo(topic);
+    const store = this.shop.store();
+    if (topic === "hours") {
+      return DemoChat.say(lang, {
+        en: `${store.name} is open ${store.hours}.`,
+        hi: `${store.name} ${store.hours} खुला रहता है।`,
+        hinglish: `${store.name} ${store.hours} khula rehta hai.`,
+      });
+    }
+    if (topic === "address") {
+      return DemoChat.say(lang, {
+        en: `${store.name} is at ${store.address}.`,
+        hi: `${store.name} का पता: ${store.address}।`,
+        hinglish: `${store.name} ka address: ${store.address}.`,
+      });
+    }
+    if (topic === "returns") {
+      return DemoChat.say(lang, {
+        en: store.returns_policy,
+        hi: store.returns_policy,
+        hinglish: store.returns_policy,
+      });
+    }
+    return DemoChat.say(lang, {
+      en: info.facts.delivery,
+      hi: info.facts.delivery,
+      hinglish: info.facts.delivery,
+    });
+  }
+
+  /**
+   * Answer a product question from findProducts.
+   *
+   * :param message: Visitor text.
+   * :param lang: Reply language.
+   * :return: Reply text.
+   */
+  answerProduct(message, lang) {
+    const found = this.shop.findProducts(message);
+    if (!found.ok) {
+      return DemoChat.say(lang, {
+        en: "I could not match that to a product in the shop file. Please name the product, or ask for a staff callback.",
+        hi: "दुकान की फ़ाइल में यह उत्पाद नहीं मिला। कृपया उत्पाद का नाम लिखें, या स्टाफ कॉलबैक माँगें।",
+        hinglish: "Shop file mein yeh product nahi mila. Product ka naam likhiye, ya staff callback maangiye.",
+      });
+    }
+    if (found.matches.length > 1) {
+      const names = found.matches.map((product) => product.name_en).join("; ");
+      return DemoChat.say(lang, {
+        en: `More than one product matched: ${names}. Which one do you mean?`,
+        hi: `एक से अधिक उत्पाद मिले: ${names}। आप कौन सा चाहते हैं?`,
+        hinglish: `Ek se zyada product mile: ${names}. Aap kaun sa chahte hain?`,
+      });
+    }
+    const product = found.matches[0];
+    const stockLine = product.stock > 0
+      ? `${product.stock} in stock`
+      : "out of stock";
+    return DemoChat.say(lang, {
+      en: `${product.name_en} (${product.id}) costs $${product.price_aud}. It was $${product.was_aud}. Offer: ${product.offer}. Stock: ${stockLine}.`,
+      hi: `${product.name_hi} (${product.name_en}, ${product.id}) की कीमत $${product.price_aud} है। पहले $${product.was_aud} थी। ऑफ़र: ${product.offer}। स्टॉक: ${product.stock}।`,
+      hinglish: `${product.name_en} (${product.id}) ki keemat $${product.price_aud} hai. Pehle $${product.was_aud} thi. Offer: ${product.offer}. Stock: ${product.stock}.`,
+    });
+  }
+
+  /**
+   * True when the visitor asks for a person to call back.
+   *
+   * :param message: Visitor text.
+   * :return: True for a callback request.
+   */
+  static wantsCallback(message) {
+    return /(callback|call me|call back|staff|कॉलबैक|वापस कॉल|call back)/i.test(message);
+  }
+
+  /**
+   * Pick the sentence for the reply language.
+   *
+   * :param lang: en, hi or hinglish.
+   * :param lines: The three sentences.
+   * :return: One sentence.
+   */
+  static say(lang, lines) {
+    return lines[lang] || lines.en;
+  }
+}
