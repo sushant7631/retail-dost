@@ -130,11 +130,33 @@ test("staff callback asks for confirmation before saving", () => {
   assert.match(demo.answer("Please ask a staff member to call me back."), /name/i);
   assert.match(demo.answer("Priya"), /phone/i);
   const confirm = demo.answer("0412 000 000");
-  assert.match(confirm, /yes to confirm/i);
+  assert.match(confirm, /yes/i);
   assert.equal(shop.latestCallback(), null);
   const saved = demo.answer("yes");
   assert.match(saved, /Priya/);
   assert.equal(shop.latestCallback().name, "Priya");
+});
+
+test("demo turns record the website actions that ran", () => {
+  const shop = new Shop(data);
+  const demo = new DemoChat(shop);
+  const recliner = demo.respond("Is the recliner armchair in stock, and what does it cost?");
+  assert.equal(recliner.highlightId, "P004");
+  assert.deepEqual(recliner.actions.map((action) => action.name), ["get_shop_state", "find_product", "show_product"]);
+  const order = demo.respond("ऑर्डर 1042 का स्टेटस क्या है?");
+  assert.equal(order.actions[0].name, "look_up_order");
+  const hours = demo.respond("When is the shop open?");
+  assert.equal(hours.actions[0].name, "get_store_info");
+  const partial = demo.respond("order 104");
+  assert.equal(partial.actions[0].name, "look_up_order");
+  const payment = demo.respond("Can you change my order and take a card payment?");
+  assert.equal(payment.actions.some((action) => action.name === "look_up_order"), false);
+  demo.respond("Please ask a staff member to call me back.");
+  demo.respond("Priya");
+  const waiting = demo.respond("0412 000 000");
+  assert.equal(waiting.confirm, true);
+  const saved = demo.respond("yes");
+  assert.equal(saved.actions[0].name, "request_callback");
 });
 
 test("language choice", () => {

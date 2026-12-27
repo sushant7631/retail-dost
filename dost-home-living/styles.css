@@ -1,55 +1,97 @@
 :root {
   --ink: #1c1915;
   --muted: #5c564c;
-  --paper: #f6f1e8;
+  --paper: #f4efe6;
   --card: #fffdf8;
   --line: #ddd4c4;
   --accent: #7a3e1d;
   --accent-dark: #5c2d14;
   --ok: #1f6b45;
   --ok-bg: #e7f4ec;
+  --sale: #9a3412;
+  --sale-bg: #ffedd5;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: "Iowan Old Style", Georgia, "Times New Roman", serif;
   color: var(--ink);
-  background: var(--paper);
+  background:
+    radial-gradient(circle at top left, #fbf6ee 0, transparent 28rem),
+    var(--paper);
   line-height: 1.5;
 }
 
 .site-header, main, footer {
-  width: min(1080px, calc(100% - 32px));
+  width: min(1120px, calc(100% - 32px));
   margin: 0 auto;
 }
 
-.site-header { padding: 14px 0 6px; }
-.eyebrow { letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-family: system-ui, sans-serif; font-size: 0.75rem; margin: 0; }
-h1 { font-size: clamp(1.55rem, 3vw, 2.15rem); margin: 0 0 4px; }
+.site-header { padding: 16px 0 8px; }
+.brand-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: end;
+}
+.eyebrow { letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); font-family: system-ui, sans-serif; font-size: 0.75rem; margin: 0; }
+h1 { font-size: clamp(1.7rem, 3vw, 2.35rem); margin: 0 0 4px; letter-spacing: -0.02em; }
 .lede, .status { color: var(--muted); margin: 0; }
-.lede { font-size: 0.98rem; }
+.lede { font-size: 1rem; max-width: 46rem; }
+.header-hours {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.82rem;
+  color: var(--muted);
+  text-align: right;
+}
 h2 { margin-top: 28px; }
 
 .product-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px;
 }
 
 .product {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 8px 24px rgba(92, 45, 20, 0.04);
 }
-
-.product.is-highlighted { outline: 3px solid var(--accent); }
-.product h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.product.is-highlighted {
+  outline: 3px solid var(--accent);
+  box-shadow: 0 10px 28px rgba(122, 62, 29, 0.16);
+}
+.product-art { margin: 0 0 10px; }
+.product-art svg { display: block; width: 100%; height: auto; }
+.product-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.badge {
+  font-family: system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.badge.in-stock { background: var(--ok-bg); color: var(--ok); }
+.badge.out-stock { background: #f3e8e4; color: #9f2d20; }
+.badge.sale { background: var(--sale-bg); color: var(--sale); }
+.product h3 { margin: 0 0 4px; font-size: 1.08rem; }
 .hindi-name, .sku, .offer { color: var(--muted); margin: 4px 0; }
-.price { font-size: 1.3rem; margin: 8px 0; }
+.price { font-size: 1.35rem; margin: 8px 0; }
 .was { color: var(--muted); text-decoration: line-through; font-size: 0.95rem; }
+.ask-product {
+  margin-top: 8px;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+}
 
 .store-grid dl {
   display: grid;
@@ -82,8 +124,7 @@ button {
 
 footer { padding: 28px 0 40px; color: var(--muted); }
 
-/* Chat first: keep the assistant on the opening screen. */
-.assistant { margin-top: 8px; }
+.assistant { margin-top: 10px; }
 .assistant-head {
   display: flex;
   flex-wrap: wrap;
@@ -108,6 +149,23 @@ footer { padding: 28px 0 40px; color: var(--muted); }
   color: #1d4f86;
 }
 
+.judge-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.judge-path li {
+  background: #efe6d8;
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
 .quick-prompts {
   display: flex;
   flex-wrap: wrap;
@@ -119,10 +177,83 @@ footer { padding: 28px 0 40px; color: var(--muted); }
   color: var(--ink);
   border: 1px solid var(--line);
   font-family: system-ui, sans-serif;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   padding: 6px 10px;
 }
 .quick-prompt:hover { border-color: var(--accent); }
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 0.7fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.action-rail {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  max-height: 390px;
+  overflow: auto;
+}
+.action-rail h3 { margin: 0 0 6px; font-size: 1rem; }
+.rail-note { margin: 0 0 10px; color: var(--muted); font-size: 0.88rem; }
+.action-trace {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 8px;
+}
+.action-trace li {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  background: #f7f1e7;
+  border-radius: 10px;
+}
+.action-trace code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+.action-trace span, .trace-empty { color: var(--muted); font-size: 0.82rem; }
+.shown-product {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+.shown-product p { margin: 6px 0 0; color: var(--muted); font-size: 0.88rem; }
+
+.action-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.action-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  background: #efe4d4;
+  color: var(--accent-dark);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.confirm-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.confirm-yes, .confirm-no {
+  font-family: system-ui, sans-serif;
+  font-size: 0.85rem;
+}
+.confirm-no {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
 
 .advanced-ai {
   position: relative;
@@ -146,6 +277,28 @@ footer { padding: 28px 0 40px; color: var(--muted); }
   color: var(--ink);
   border: 1px solid var(--line);
 }
+
+.agentic-web {
+  margin-top: 28px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 16px;
+}
+.agentic-web summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.agentic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.agentic-grid h3 { margin: 0 0 6px; font-size: 1rem; }
+.agentic-grid p, .agentic-grid li { color: var(--muted); }
+.file-links { padding-left: 18px; }
+.file-links a { color: var(--accent); }
 
 .fallback-chat {
   margin-top: 12px;
@@ -175,11 +328,10 @@ footer { padding: 28px 0 40px; color: var(--muted); }
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  margin-top: 8px;
 }
 
 #agent-app.ns-composed-app [data-ns-slot="chat"] {
-  height: 400px;
+  height: 340px;
   overflow: hidden;
 }
 #agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat {
@@ -221,13 +373,18 @@ body > dialog button { margin-right: 8px; }
 .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
+  .hero-grid, .agentic-grid, .brand-row { grid-template-columns: 1fr; display: grid; }
+  .header-hours, .judge-path, .assistant-lead, .action-rail { display: none; }
+  .site-header { padding-top: 10px; }
+  .lede { font-size: 0.92rem; }
   .store-grid dl { grid-template-columns: 1fr; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
-  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 280px; }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 250px; }
+  #agent-app .ns-action-status { display: none; }
 }
 
 @media (min-width: 1100px) and (min-height: 860px) {
-  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 440px; }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 380px; }
 }
