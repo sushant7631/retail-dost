@@ -138,6 +138,7 @@ export class AssistantMount {
     AssistantMount.bindDemoModeButton();
     AssistantMount.bindAskEvents();
     AssistantMount.bindLiveTrace();
+    AssistantMount.bindNewChatReset();
   }
 
   /**
@@ -230,6 +231,7 @@ export class AssistantMount {
     }
     msgs.append(user, bot);
     msgs.scrollTop = msgs.scrollHeight;
+    bot.scrollIntoView({ block: "nearest" });
   }
 
   /**
@@ -264,6 +266,23 @@ export class AssistantMount {
           document.querySelector("#fallback-form")?.requestSubmit();
         }
       });
+    });
+  }
+
+  /**
+   * New chat must also clear a half-finished demo callback.
+   */
+  static bindNewChatReset() {
+    if (AssistantMount.newChatBound) {
+      return;
+    }
+    const button = document.querySelector("#ns-newchat");
+    if (!button) {
+      return;
+    }
+    AssistantMount.newChatBound = true;
+    button.addEventListener("click", () => {
+      App.page?.demo?.reset();
     });
   }
 
