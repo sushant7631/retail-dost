@@ -37,6 +37,13 @@ export class DemoChat {
     if (this.pendingCallback) {
       return this.finishCallback(message, lang);
     }
+    if (DemoChat.wantsPaymentOrEdit(message)) {
+      return DemoChat.say(lang, {
+        en: "This page cannot take a card payment or change an order. I can look up an order when you give the full order number, or I can save a staff callback if you want a person to help.",
+        hi: "यह पेज कार्ड भुगतान नहीं ले सकता और ऑर्डर नहीं बदल सकता। पूरा ऑर्डर नंबर दें तो मैं स्थिति बता सकता हूँ, या स्टाफ कॉलबैक सहेज सकता हूँ।",
+        hinglish: "Yeh page card payment nahi le sakta aur order change nahi kar sakta. Poora order number dijiye to main status bata sakta hoon, ya staff callback save kar sakta hoon.",
+      });
+    }
     if (DemoChat.wantsCallback(message)) {
       this.pendingCallback = { step: "name", name: "", phone: "", reason: message };
       return DemoChat.say(lang, {
@@ -74,7 +81,30 @@ export class DemoChat {
         hinglish: "Staff kis phone number par call kare?",
       });
     }
-    pending.phone = message;
+    if (pending.step === "phone") {
+      pending.phone = message;
+      pending.step = "confirm";
+      return DemoChat.say(lang, {
+        en: `Save a callback for ${pending.name} on ${pending.phone}? Reply yes to confirm, or no to cancel.`,
+        hi: `${pending.name} के लिए ${pending.phone} पर कॉलबैक सहेजें? पुष्टि के लिए हाँ लिखें, रद्द करने के लिए नहीं।`,
+        hinglish: `${pending.name} ke liye ${pending.phone} par callback save karein? Confirm ke liye yes likhiye, cancel ke liye no.`,
+      });
+    }
+    if (DemoChat.isNo(message)) {
+      this.pendingCallback = null;
+      return DemoChat.say(lang, {
+        en: "The callback was not saved.",
+        hi: "कॉलबैक सहेजा नहीं गया।",
+        hinglish: "Callback save nahi hua.",
+      });
+    }
+    if (!DemoChat.isYes(message)) {
+      return DemoChat.say(lang, {
+        en: `Please reply yes to save the callback for ${pending.name} on ${pending.phone}, or no to cancel.`,
+        hi: `कॉलबैक सहेजने के लिए हाँ लिखें, रद्द करने के लिए नहीं।`,
+        hinglish: "Callback save karne ke liye yes likhiye, cancel ke liye no.",
+      });
+    }
     const saved = this.shop.saveCallback({
       name: pending.name,
       phone: pending.phone,
@@ -215,6 +245,17 @@ export class DemoChat {
   }
 
   /**
+   * True when the visitor asks to pay by card or to change an order.
+   *
+   * :param message: Visitor text.
+   * :return: True for a payment or order-edit request.
+   */
+  static wantsPaymentOrEdit(message) {
+    return /(card payment|credit card|debit card|pay by card|take a card|payment|भुगतान|कार्ड|पेमेंट|card se|card payment)/i.test(message)
+      || /(change my order|change the order|edit (my |the )?order|modify (my |the )?order|cancel (my |the )?order|order change|order badlo|ऑर्डर बदल|ऑर्डर कैंसल)/i.test(message);
+  }
+
+  /**
    * True when the visitor asks for a person to call back.
    *
    * :param message: Visitor text.
@@ -222,6 +263,26 @@ export class DemoChat {
    */
   static wantsCallback(message) {
     return /(callback|call me|call back|staff|कॉलबैक|वापस कॉल|call back)/i.test(message);
+  }
+
+  /**
+   * True when the visitor confirms a callback.
+   *
+   * :param message: Visitor text.
+   * :return: True for yes.
+   */
+  static isYes(message) {
+    return /^(yes|y|ok|okay|haan|han|हाँ|हां|जी हाँ)\b/i.test(String(message || "").trim());
+  }
+
+  /**
+   * True when the visitor declines a callback.
+   *
+   * :param message: Visitor text.
+   * :return: True for no.
+   */
+  static isNo(message) {
+    return /^(no|n|nahi|nahin|नहीं|ना)\b/i.test(String(message || "").trim());
   }
 
   /**

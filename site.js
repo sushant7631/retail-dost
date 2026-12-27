@@ -4,6 +4,7 @@
 // reviewDetails() uses App, the class the page script exports. This is the URL
 // index.html loads it from, and the module that keeps the page object.
 import { App } from "./js/app.js";
+import { selectByokProfile } from "./runtime/byok.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -14,9 +15,24 @@ import { App } from "./js/app.js";
  */
 export class AssistantMount {
   /**
+   * The first chat message in instant demo mode: no API key is needed.
+   */
+  static DEMO_GREETING = "Namaste. Ask about stock, price, an order, or the shop in English, Hindi or Hinglish. Instant demo mode answers from the shop file. No API key is needed.";
+
+  /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
   static GREETING = "I can check stock, prices, orders and shop information in English or Hindi. I can also save a staff callback after you confirm.";
+
+  /**
+   * Status line for the default no-key visit.
+   */
+  static DEMO_STATUS = "Instant demo mode · answering from live store data · 6 website actions ready";
+
+  /**
+   * Status line after a visitor connects their own key.
+   */
+  static LIVE_STATUS = "Live AI mode · using your API key · 6 website actions ready";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -53,19 +69,205 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
+      await AssistantMount.waitForPage();
+      AssistantMount.applyMode(needsKey);
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
-      if (!needsKey) {
-        AssistantMount.greet();
-      }
+        ? "Instant demo mode is ready. No API key needed."
+        : "Live AI mode is ready with your API key.";
+      status.classList.add("is-ready");
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "The assistant could not load. Instant demo mode is still available below.";
       console.error("Assistant startup failed", error);
+      AssistantMount.showFallbackChat();
       return null;
     }
+  }
+
+  /**
+   * Wait until the shop page has loaded the JSON file.
+   */
+  static async waitForPage() {
+    for (let i = 0; i < 50; i += 1) {
+      if (App.page) {
+        return App.page;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return App.page;
+  }
+
+  /**
+   * Show demo mode or live AI mode after the runtime mounts.
+   *
+   * :param needsKey: True when no visitor key is saved.
+   */
+  static applyMode(needsKey) {
+    const demoStatus = document.querySelector("#demo-status");
+    const advanced = document.querySelector(".advanced-ai");
+    const useDemo = document.querySelector("#use-demo-mode");
+    AssistantMount.markCheckControls();
+    if (needsKey) {
+      if (demoStatus) {
+        demoStatus.textContent = AssistantMount.DEMO_STATUS;
+        demoStatus.classList.remove("is-live");
+      }
+      if (advanced) {
+        advanced.open = false;
+      }
+      if (useDemo) {
+        useDemo.hidden = true;
+      }
+      AssistantMount.greet(AssistantMount.DEMO_GREETING);
+      AssistantMount.bindDemoChat();
+    } else {
+      if (demoStatus) {
+        demoStatus.textContent = AssistantMount.LIVE_STATUS;
+        demoStatus.classList.add("is-live");
+      }
+      if (advanced) {
+        advanced.open = false;
+      }
+      if (useDemo) {
+        useDemo.hidden = false;
+      }
+      AssistantMount.greet(AssistantMount.GREETING);
+    }
+    AssistantMount.bindQuickPrompts();
+    AssistantMount.bindDemoModeButton();
+  }
+
+  /**
+   * Mark the runtime controls so the conformance check can find them.
+   */
+  static markCheckControls() {
+    document.querySelector("#ns-key")?.setAttribute("data-agent-check", "key");
+    document.querySelector("#ns-apply")?.setAttribute("data-agent-check", "key-save");
+    document.querySelector("#ns-input")?.setAttribute("data-agent-check", "input");
+    document.querySelector("#ns-send")?.setAttribute("data-agent-check", "send");
+  }
+
+  /**
+   * Answer in the main chat from the shop file while no API key is saved.
+   */
+  static bindDemoChat() {
+    if (AssistantMount.demoBound) {
+      return;
+    }
+    const input = document.querySelector("#ns-input");
+    const sendBtn = document.querySelector("#ns-send");
+    if (!input || !sendBtn) {
+      return;
+    }
+    AssistantMount.demoBound = true;
+    const sendDemo = (event) => {
+      if (!AssistantMount.engine || !AssistantMount.needsKey(AssistantMount.engine)) {
+        return;
+      }
+      if (event.type === "keydown" && event.key !== "Enter") {
+        return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      AssistantMount.replyInDemoChat(input.value);
+      input.value = "";
+    };
+    sendBtn.addEventListener("click", sendDemo, true);
+    input.addEventListener("keydown", sendDemo, true);
+  }
+
+  /**
+   * Put one visitor message and the shop-file reply into the runtime chat.
+   *
+   * :param text: What the visitor typed or tapped.
+   */
+  static replyInDemoChat(text) {
+    const message = String(text || "").trim();
+    if (!message || !App.page) {
+      return;
+    }
+    const msgs = document.querySelector("#ns-msgs");
+    if (!msgs) {
+      return;
+    }
+    const user = document.createElement("div");
+    user.className = "ns-msg user";
+    user.textContent = message;
+    const bot = document.createElement("div");
+    bot.className = "ns-msg bot";
+    bot.textContent = App.page.answerDemo(message);
+    msgs.append(user, bot);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  /**
+   * Let the quick-test buttons fill and send the main chat.
+   */
+  static bindQuickPrompts() {
+    if (AssistantMount.promptsBound) {
+      return;
+    }
+    AssistantMount.promptsBound = true;
+    document.querySelectorAll(".quick-prompt").forEach((button) => {
+      button.addEventListener("click", () => {
+        const prompt = button.getAttribute("data-prompt") || "";
+        const input = document.querySelector("#ns-input") || document.querySelector("#fallback-input");
+        if (input) {
+          input.value = prompt;
+        }
+        if (AssistantMount.engine && AssistantMount.needsKey(AssistantMount.engine)) {
+          AssistantMount.replyInDemoChat(prompt);
+          if (input) {
+            input.value = "";
+          }
+          return;
+        }
+        const sendBtn = document.querySelector("#ns-send");
+        if (sendBtn) {
+          sendBtn.click();
+          return;
+        }
+        const fallback = document.querySelector("#fallback-chat");
+        if (fallback && !fallback.hidden) {
+          document.querySelector("#fallback-form")?.requestSubmit();
+        }
+      });
+    });
+  }
+
+  /**
+   * Clear a saved key and return to instant demo mode.
+   */
+  static bindDemoModeButton() {
+    const button = document.querySelector("#use-demo-mode");
+    if (!button || AssistantMount.demoModeBound) {
+      return;
+    }
+    AssistantMount.demoModeBound = true;
+    button.addEventListener("click", () => {
+      try {
+        sessionStorage.removeItem("nsweb-byok-tab-key");
+        sessionStorage.removeItem("nsweb-byok-key");
+        sessionStorage.removeItem("nsweb-byok-router");
+        sessionStorage.removeItem("nsweb-byok-model");
+      } catch (error) {
+        console.error("Could not clear the tab key", error);
+      }
+      selectByokProfile("");
+      location.reload();
+    });
+  }
+
+  /**
+   * Show the fallback chat when the runtime cannot load.
+   */
+  static showFallbackChat() {
+    const fallback = document.querySelector("#fallback-chat");
+    if (fallback) {
+      fallback.hidden = false;
+    }
+    AssistantMount.bindQuickPrompts();
   }
 
   /**
@@ -82,13 +284,15 @@ export class AssistantMount {
   }
 
   /**
-   * Replace the runtime's general first chat message with GREETING. "New chat" keeps the
+   * Replace the runtime's general first chat message. "New chat" keeps the
    * first message, so the greeting stays for the whole visit.
+   *
+   * :param text: The greeting to show.
    */
-  static greet() {
+  static greet(text = AssistantMount.GREETING) {
     const first = document.querySelector("#ns-msgs .ns-msg.bot");
     if (first) {
-      first.textContent = AssistantMount.GREETING;
+      first.textContent = text;
     }
   }
 

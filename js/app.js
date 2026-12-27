@@ -1,5 +1,5 @@
 // The Dost Home Living page. It loads data/store-data.json, draws the shop,
-// and keeps one page object that the buttons, the assistant and the demo chat share.
+// and keeps one page object that the buttons, the assistant and instant demo mode share.
 
 import { Shop } from "./shop.js";
 import { DemoChat } from "./demo-chat.js";
@@ -213,7 +213,24 @@ class ShopPage {
   }
 
   /**
-   * Connect the page forms and the no-key demo chat.
+   * Answer one no-key chat message and refresh the order or callback panels.
+   *
+   * :param text: What the visitor typed.
+   * :return: The reply text.
+   */
+  answerDemo(text) {
+    const reply = this.demo.answer(text);
+    if (this.shop.latestCallback()) {
+      this.showCallback(this.shop.latestCallback());
+    }
+    if (this.shop.lastOrderLookup && this.shop.lastOrderLookup.found) {
+      this.showOrder({ ok: true, order: this.shop.lastOrderLookup.order, reason: "" });
+    }
+    return reply;
+  }
+
+  /**
+   * Connect the page forms and the fallback no-key chat.
    */
   bind() {
     document.getElementById("order-form").addEventListener("submit", (event) => {
@@ -232,22 +249,34 @@ class ShopPage {
         document.getElementById("callback-result").textContent = result.reason;
       }
     });
-    document.getElementById("demo-form").addEventListener("submit", (event) => {
-      event.preventDefault();
-      const input = document.getElementById("demo-input");
-      const reply = this.demo.answer(input.value);
-      const line = document.createElement("p");
-      line.className = "demo-line";
-      line.textContent = reply;
-      document.getElementById("demo-log").append(line);
-      input.value = "";
-      if (this.shop.latestCallback()) {
-        this.showCallback(this.shop.latestCallback());
-      }
-      if (this.shop.lastOrderLookup && this.shop.lastOrderLookup.found) {
-        this.showOrder({ ok: true, order: this.shop.lastOrderLookup.order, reason: "" });
-      }
-    });
+    const fallbackForm = document.getElementById("fallback-form");
+    if (fallbackForm) {
+      fallbackForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const input = document.getElementById("fallback-input");
+        ShopPage.addFallbackLine("user", input.value);
+        ShopPage.addFallbackLine("bot", this.answerDemo(input.value));
+        input.value = "";
+      });
+    }
+  }
+
+  /**
+   * Add one line to the fallback chat log.
+   *
+   * :param kind: user or bot.
+   * :param text: The line.
+   */
+  static addFallbackLine(kind, text) {
+    const log = document.getElementById("fallback-log");
+    if (!log) {
+      return;
+    }
+    const line = document.createElement("p");
+    line.className = `fallback-line ${kind}`;
+    line.textContent = text;
+    log.append(line);
+    log.scrollTop = log.scrollHeight;
   }
 }
 

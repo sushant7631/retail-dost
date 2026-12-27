@@ -68,6 +68,75 @@ test("demo answers in English, Hindi and Hinglish from the shop file", () => {
   assert.match(hindi, new RegExp(order.status));
 });
 
+test("default no-key chat answers recliner stock and price in English", () => {
+  const shop = new Shop(data);
+  const demo = new DemoChat(shop);
+  const product = data.products.find((item) => item.id === "P004");
+  const reply = demo.answer("Is the recliner armchair in stock, and what does it cost?");
+  assert.match(reply, /recliner armchair/i);
+  assert.match(reply, new RegExp(`\\$${product.price_aud}`));
+  assert.match(reply, /out of stock/i);
+  assert.doesNotMatch(reply, /API key/i);
+});
+
+test("Hinglish sofa price comes from the shop file", () => {
+  const shop = new Shop(data);
+  const demo = new DemoChat(shop);
+  const product = data.products.find((item) => item.id === "P001");
+  const reply = demo.answer("sofa kitne ka hai?");
+  assert.match(reply, /keemat/);
+  assert.match(reply, new RegExp(`\\$${product.price_aud}`));
+});
+
+test("Hindi full order lookup returns the shop file status", () => {
+  const shop = new Shop(data);
+  const demo = new DemoChat(shop);
+  const order = data.orders.find((item) => item.order_no === "1042");
+  const reply = demo.answer("ऑर्डर 1042 का स्टेटस क्या है?");
+  assert.match(reply, /1042/);
+  assert.match(reply, new RegExp(order.status));
+});
+
+test("a partial order number is refused and never guessed", () => {
+  const shop = new Shop(data);
+  const demo = new DemoChat(shop);
+  const reply = demo.answer("order 104");
+  assert.match(reply, /full order number/i);
+  assert.match(reply, /will not guess/i);
+  assert.doesNotMatch(reply, /out for delivery/i);
+});
+
+test("card payment and order edits are refused and offer a staff callback", () => {
+  const shop = new Shop(data);
+  const demo = new DemoChat(shop);
+  const reply = demo.answer("Can you change my order and take a card payment?");
+  assert.match(reply, /cannot take a card payment/i);
+  assert.match(reply, /change an order/i);
+  assert.match(reply, /staff callback/i);
+  assert.doesNotMatch(reply, /full order number, digit/i);
+  assert.doesNotMatch(reply, /Please give the full order number/i);
+});
+
+test("opening hours come from the shop file", () => {
+  const shop = new Shop(data);
+  const demo = new DemoChat(shop);
+  const reply = demo.answer("When is the shop open?");
+  assert.match(reply, new RegExp(data.store.hours.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+});
+
+test("staff callback asks for confirmation before saving", () => {
+  const shop = new Shop(data);
+  const demo = new DemoChat(shop);
+  assert.match(demo.answer("Please ask a staff member to call me back."), /name/i);
+  assert.match(demo.answer("Priya"), /phone/i);
+  const confirm = demo.answer("0412 000 000");
+  assert.match(confirm, /yes to confirm/i);
+  assert.equal(shop.latestCallback(), null);
+  const saved = demo.answer("yes");
+  assert.match(saved, /Priya/);
+  assert.equal(shop.latestCallback().name, "Priya");
+});
+
 test("language choice", () => {
   assert.equal(Language.replyLanguage("What is the price?"), "en");
   assert.equal(Language.replyLanguage("sofa kitne ka hai?"), "hinglish");

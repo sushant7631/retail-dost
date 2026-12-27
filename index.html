@@ -19,6 +19,42 @@
   </header>
 
   <main>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <div class="assistant-head">
+        <h2 id="assistant-heading">Ask Dost Home Living</h2>
+        <p id="demo-status" class="demo-status" role="status">Instant demo mode · answering from live store data · 6 website actions ready</p>
+      </div>
+      <p class="assistant-lead">No API key needed. Ask in English, Hindi or Hinglish. Answers come from the shop file.</p>
+      <div id="quick-prompts" class="quick-prompts" aria-label="Quick test questions">
+        <button type="button" class="quick-prompt" data-prompt="Is the recliner armchair in stock, and what does it cost?">Recliner stock and price</button>
+        <button type="button" class="quick-prompt" data-prompt="sofa kitne ka hai?">sofa kitne ka hai?</button>
+        <button type="button" class="quick-prompt" data-prompt="ऑर्डर 1042 का स्टेटस क्या है?">ऑर्डर 1042 का स्टेटस क्या है?</button>
+        <button type="button" class="quick-prompt" data-prompt="When is the shop open?">Opening hours</button>
+      </div>
+      <p id="assistant-status" class="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <details class="advanced-ai">
+          <summary>Advanced: Connect your own AI key</summary>
+          <p class="advanced-note">Optional. Instant demo mode already answers from the shop file. Add a key only if you want the live AI model. The key stays in this browser.</p>
+          <div data-ns-slot="settings"></div>
+          <button type="button" id="use-demo-mode" class="use-demo-mode" hidden>Use instant demo mode</button>
+        </details>
+      </div>
+      <div id="fallback-chat" class="fallback-chat" hidden>
+        <div id="fallback-log" class="fallback-log" aria-live="polite"></div>
+        <form id="fallback-form">
+          <label for="fallback-input">Ask about a product, an order, or the shop</label>
+          <input id="fallback-input" maxlength="200" autocomplete="off" data-agent-check="input">
+          <button type="submit" data-agent-check="send">Send</button>
+        </form>
+      </div>
+    </section>
+
     <section aria-labelledby="products-heading">
       <h2 id="products-heading">Products</h2>
       <p>Prices are in Australian dollars. Stock and offers come from the shop file.</p>
@@ -65,32 +101,6 @@
         <button type="submit">Save callback request</button>
       </form>
       <p id="callback-result" class="result" role="status"></p>
-    </section>
-
-    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask Dost Home Living</h2>
-      <p>The assistant runs in your browser. It answers from the shop file: stock, price, orders and store information, in English or Hindi.</p>
-      <p class="assistant-note">Your messages and the shop facts the assistant reads go to the LLM provider you choose in the settings below. You confirm a staff callback before it is saved.</p>
-      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
-
-    <section id="demo" class="demo" aria-labelledby="demo-heading">
-      <h2 id="demo-heading">Try without a key</h2>
-      <p>This box answers from the same shop file, with no API key and no model. It is separate from the assistant above, which needs your own key.</p>
-      <div id="demo-log" class="demo-log" aria-live="polite"></div>
-      <form id="demo-form">
-        <label for="demo-input">Product, order number, or shop question</label>
-        <input id="demo-input" maxlength="200" autocomplete="off">
-        <button type="submit">Look up</button>
-      </form>
     </section>
   </main>
 
