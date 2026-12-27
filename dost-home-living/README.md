@@ -30,12 +30,13 @@ node scripts/serve_site.mjs . --port 8080
 - Shows the address, hours, delivery and returns from the shop file.
 - Looks up one order when you type the full order number.
 - Saves a staff callback in this browser. The shop file has no staff phone number, so the page does not invent one.
-- Runs an agent network in the browser. Open **⚙ AI model settings**, paste your own API key, and select **Save and start**. The default provider is hosted [Otari](https://otari.ai) with `alibaba/qwen3.8-flash`. You can pick another provider in that panel.
-- Offers **Try without a key**. That box answers from the same shop file, in English, Hindi or Hinglish. It does not call a model.
+- Opens with the chat on the first screen. Instant demo mode answers at once from the shop file, in English, Hindi or Hinglish. No API key is needed.
+- Offers quick-test buttons for recliner stock and price, `sofa kitne ka hai?`, `ऑर्डर 1042 का स्टेटस क्या है?`, and opening hours.
+- Keeps **Advanced: Connect your own AI key** optional. Paste a key, select **Save and start**, and the same chat switches to the live AI model through the browser runtime. The default provider is hosted [Otari](https://otari.ai) with `alibaba/qwen3.8-flash`. You can pick another provider in that panel. **Use instant demo mode** clears the key.
 
-The assistant replies in the visitor's language: English, Hindi in Devanagari, or Hinglish in Roman letters. It looks up facts with site actions. For an order, it asks for the full number and does not guess a nearby one. When it is unsure, it offers a staff callback. The browser asks you to confirm before a callback is saved.
+The assistant replies in the visitor's language: English, Hindi in Devanagari, or Hinglish in Roman letters. Instant demo mode looks up facts in the shop file. With a key, the live assistant looks up facts with site actions. For an order, it asks for the full number and does not guess a nearby one. This page cannot take a card payment or change an order. When it is unsure, it offers a staff callback. Demo mode asks you to confirm a callback in the chat. With a key, the browser asks you to confirm before a callback is saved.
 
-With a key, your messages and the shop facts the assistant reads go to the provider you chose. The key stays in this browser. On `127.0.0.1` the runtime also keeps the key in a cookie that other local pages can read, so use a key with a low spending limit. Afterwards, delete the saved setup and close the tab.
+With a key, your messages and the shop facts the assistant reads go to the provider you chose. The key stays in this browser. On `127.0.0.1` the runtime also keeps the key in a cookie that other local pages can read, so use a key with a low spending limit. Afterwards, select **Use instant demo mode** and close the tab.
 
 ## Agent network
 
