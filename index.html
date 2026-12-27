@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dost Home Living</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="agent-manifest" href="agent-manifest.json">
+  <script type="module" src="js/app.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <p class="eyebrow">Parramatta, Sydney</p>
+    <h1 id="store-name">Dost Home Living</h1>
+    <p class="lede">Furniture and home goods. Ask about stock, price, an order, or the shop, in English or Hindi.</p>
+    <p id="page-status" class="status" role="status"></p>
+  </header>
+
+  <main>
+    <section aria-labelledby="products-heading">
+      <h2 id="products-heading">Products</h2>
+      <p>Prices are in Australian dollars. Stock and offers come from the shop file.</p>
+      <div id="product-list" class="product-list"></div>
+    </section>
+
+    <section aria-labelledby="store-heading" class="store-grid">
+      <h2 id="store-heading">Visit the shop</h2>
+      <dl>
+        <dt>City</dt>
+        <dd id="store-city"></dd>
+        <dt>Address</dt>
+        <dd id="store-address"></dd>
+        <dt>Hours</dt>
+        <dd id="store-hours"></dd>
+        <dt>Delivery</dt>
+        <dd id="store-delivery"></dd>
+        <dt>Returns</dt>
+        <dd id="store-returns"></dd>
+      </dl>
+    </section>
+
+    <section aria-labelledby="order-heading">
+      <h2 id="order-heading">Order lookup</h2>
+      <p>Enter the full order number. A short number is not enough.</p>
+      <form id="order-form">
+        <label for="order-number">Order number</label>
+        <input id="order-number" name="order-number" inputmode="numeric" autocomplete="off" maxlength="12">
+        <button type="submit">Look up order</button>
+      </form>
+      <p id="order-result" class="result" role="status"></p>
+    </section>
+
+    <section aria-labelledby="callback-heading">
+      <h2 id="callback-heading">Staff callback</h2>
+      <p>If you want a person to call you, leave a name and phone number. This demo keeps the request in this browser only.</p>
+      <form id="callback-form">
+        <label for="callback-name">Name</label>
+        <input id="callback-name" name="callback-name" maxlength="80" autocomplete="name">
+        <label for="callback-phone">Phone</label>
+        <input id="callback-phone" name="callback-phone" maxlength="40" autocomplete="tel">
+        <label for="callback-reason">Reason</label>
+        <input id="callback-reason" name="callback-reason" maxlength="200">
+        <button type="submit">Save callback request</button>
+      </form>
+      <p id="callback-result" class="result" role="status"></p>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Dost Home Living</h2>
+      <p>The assistant runs in your browser. It answers from the shop file: stock, price, orders and store information, in English or Hindi.</p>
+      <p class="assistant-note">Your messages and the shop facts the assistant reads go to the LLM provider you choose in the settings below. You confirm a staff callback before it is saved.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <section id="demo" class="demo" aria-labelledby="demo-heading">
+      <h2 id="demo-heading">Try without a key</h2>
+      <p>This box answers from the same shop file, with no API key and no model. It is separate from the assistant above, which needs your own key.</p>
+      <div id="demo-log" class="demo-log" aria-live="polite"></div>
+      <form id="demo-form">
+        <label for="demo-input">Product, order number, or shop question</label>
+        <input id="demo-input" maxlength="200" autocomplete="off">
+        <button type="submit">Look up</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>Fictional shop for a demo. Other agent sites can call the network <code>dost_home_living</code>.</p>
+  </footer>
+</body>
+</html>

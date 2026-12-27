@@ -1,0 +1,82 @@
+{
+  "brand": "Dost Home Living Assistant",
+  "networks": [
+    {
+      "name": "dost_home_living",
+      "front_man": "dost_assistant",
+      "hocon": "./dost_home_living.network.json",
+      "description": "Ask about stock, prices, orders and shop information, in English or Hindi.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Is the recliner armchair in stock, and what does it cost?",
+        "sofa kitne ka hai?",
+        "ऑर्डर 1042 का स्टेटस क्या है?",
+        "Where is the shop, and when is it open?",
+        "Please ask a staff member to call me back.",
+        "Can you change my order and take a card payment?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Other sites may call this network."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "dost_home_living",
+    "front_man": "dost_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#7a3e1d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "dost_home_living",
+        "front_man": "dost_assistant",
+        "aliases": [
+          "dost_home_living",
+          "dost_assistant"
+        ],
+        "url": "dost_home_living"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_shop_state",
+      "find_product",
+      "look_up_order",
+      "get_store_info",
+      "show_product",
+      "request_callback"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "dost_home_living",
+      "front_man": "dost_assistant",
+      "aliases": [
+        "dost_home_living",
+        "dost_assistant"
+      ],
+      "url": "dost_home_living"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
