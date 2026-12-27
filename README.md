@@ -26,15 +26,17 @@ node scripts/serve_site.mjs . --port 8080
 
 ## What the page does
 
-- Shows the products, with English and Hindi names, price, stock and offer.
+- Shows the products, with English and Hindi names, price, stock, offer and a shop illustration.
 - Shows the address, hours, delivery and returns from the shop file.
 - Looks up one order when you type the full order number.
 - Saves a staff callback in this browser. The shop file has no staff phone number, so the page does not invent one.
 - Opens with the chat on the first screen. Instant demo mode answers at once from the shop file, in English, Hindi or Hinglish. No API key is needed.
-- Offers quick-test buttons for recliner stock and price, `sofa kitne ka hai?`, `ऑर्डर 1042 का स्टेटस क्या है?`, and opening hours.
+- Offers a two-minute judge path: recliner stock, Hinglish sofa price, Hindi order 1042, opening hours, partial order 104, card-payment refusal, and staff callback.
+- Shows which website actions ran, highlights the matching product card, and asks you to confirm a callback in the chat.
+- Keeps **Open Agentic Web** collapsed, with the public files, the actions other agent sites may call, and the actions that stay on this page.
 - Keeps **Advanced: Connect your own AI key** optional. Paste a key, select **Save and start**, and the same chat switches to the live AI model through the browser runtime. The default provider is hosted [Otari](https://otari.ai) with `alibaba/qwen3.8-flash`. You can pick another provider in that panel. **Use instant demo mode** clears the key.
 
-The assistant replies in the visitor's language: English, Hindi in Devanagari, or Hinglish in Roman letters. Instant demo mode looks up facts in the shop file. With a key, the live assistant looks up facts with site actions. For an order, it asks for the full number and does not guess a nearby one. This page cannot take a card payment or change an order. When it is unsure, it offers a staff callback. Demo mode asks you to confirm a callback in the chat. With a key, the browser asks you to confirm before a callback is saved.
+The assistant replies in the visitor's language: English, Hindi in Devanagari, or Hinglish in Roman letters. Instant demo mode looks up facts in the shop file and runs the same page operations the live assistant uses: find a product, show it on the page, look up an order, read store facts, and save a callback after you confirm. With a key, the live assistant looks up facts with site actions. For an order, it asks for the full number and does not guess a nearby one. This page cannot take a card payment or change an order. When it is unsure, it offers a staff callback. Demo mode asks you to confirm a callback in the chat. With a key, the browser asks you to confirm before a callback is saved.
 
 With a key, your messages and the shop facts the assistant reads go to the provider you chose. The key stays in this browser. On `127.0.0.1` the runtime also keeps the key in a cookie that other local pages can read, so use a key with a low spending limit. Afterwards, select **Use instant demo mode** and close the tab.
 

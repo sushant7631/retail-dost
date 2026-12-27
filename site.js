@@ -136,6 +136,8 @@ export class AssistantMount {
     }
     AssistantMount.bindQuickPrompts();
     AssistantMount.bindDemoModeButton();
+    AssistantMount.bindAskEvents();
+    AssistantMount.bindLiveTrace();
   }
 
   /**
@@ -194,9 +196,38 @@ export class AssistantMount {
     const user = document.createElement("div");
     user.className = "ns-msg user";
     user.textContent = message;
+    const turn = App.page.answerDemo(message);
     const bot = document.createElement("div");
     bot.className = "ns-msg bot";
-    bot.textContent = App.page.answerDemo(message);
+    bot.textContent = turn.reply;
+    if (turn.actions.length) {
+      const badges = document.createElement("div");
+      badges.className = "action-badges";
+      for (const action of turn.actions) {
+        const badge = document.createElement("span");
+        badge.className = "action-badge";
+        badge.textContent = action.name;
+        badge.title = action.detail;
+        badges.append(badge);
+      }
+      bot.append(badges);
+    }
+    if (turn.confirm) {
+      const row = document.createElement("div");
+      row.className = "confirm-row";
+      const yes = document.createElement("button");
+      yes.type = "button";
+      yes.className = "confirm-yes";
+      yes.textContent = "Save the callback";
+      yes.addEventListener("click", () => AssistantMount.replyInDemoChat("yes"));
+      const no = document.createElement("button");
+      no.type = "button";
+      no.className = "confirm-no";
+      no.textContent = "Don't save it";
+      no.addEventListener("click", () => AssistantMount.replyInDemoChat("no"));
+      row.append(yes, no);
+      bot.append(row);
+    }
     msgs.append(user, bot);
     msgs.scrollTop = msgs.scrollHeight;
   }
@@ -233,6 +264,57 @@ export class AssistantMount {
           document.querySelector("#fallback-form")?.requestSubmit();
         }
       });
+    });
+  }
+
+  /**
+   * Let product cards ask the assistant about that piece.
+   */
+  static bindAskEvents() {
+    if (AssistantMount.askBound) {
+      return;
+    }
+    AssistantMount.askBound = true;
+    document.addEventListener("dost-ask", (event) => {
+      const prompt = String(event.detail || "");
+      if (!prompt) {
+        return;
+      }
+      if (AssistantMount.engine && AssistantMount.needsKey(AssistantMount.engine)) {
+        AssistantMount.replyInDemoChat(prompt);
+        return;
+      }
+      const input = document.querySelector("#ns-input");
+      if (input) {
+        input.value = prompt;
+        document.querySelector("#ns-send")?.click();
+      }
+    });
+  }
+
+  /**
+   * Record live-model website actions in the same trace as demo mode.
+   */
+  static bindLiveTrace() {
+    if (AssistantMount.traceBound || !AssistantMount.engine) {
+      return;
+    }
+    const trace = window.__nsweb && window.__nsweb.trace;
+    if (!trace) {
+      return;
+    }
+    AssistantMount.traceBound = true;
+    trace.addEventListener("event", (event) => {
+      const detail = event.detail || {};
+      if (detail.kind !== "tool_call" || detail.phase !== "end") {
+        return;
+      }
+      const raw = String(detail.tool || detail.name || "");
+      const name = raw.replace(/^website_/, "");
+      if (!name || !App.page) {
+        return;
+      }
+      App.page.recordActions([{ name: name, detail: "Ran from the live assistant" }]);
     });
   }
 

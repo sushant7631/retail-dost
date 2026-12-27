@@ -3,6 +3,7 @@
 
 import { Shop } from "./shop.js";
 import { DemoChat } from "./demo-chat.js";
+import { ProductArt } from "./art.js";
 
 /**
  * The running shop page.
@@ -37,6 +38,7 @@ class ShopPage {
     this.shop = shop;
     this.demo = new DemoChat(shop);
     this.highlightId = "";
+    this.actionTrace = [];
   }
 
   /**
@@ -92,17 +94,19 @@ class ShopPage {
    * Highlight one product card. The visitor can clear it on the page.
    *
    * :param productId: A product id from the shop file.
+   * :param options: {scroll} when the page should move to the card.
    * :return: {ok, product, reason}.
    */
-  showProduct(productId) {
+  showProduct(productId, options = {}) {
     const product = this.shop.products().find((item) => item.id === productId);
     if (!product) {
       return { ok: false, product: null, reason: "No product has that id." };
     }
     this.highlightId = product.id;
     this.renderProducts();
+    this.showFeatured(product);
     const card = document.getElementById(`product-${product.id}`);
-    if (card) {
+    if (card && options.scroll !== false) {
       card.scrollIntoView({ block: "nearest" });
     }
     return { ok: true, product: product, reason: "" };
@@ -143,7 +147,12 @@ class ShopPage {
     document.getElementById("store-hours").textContent = store.hours;
     document.getElementById("store-delivery").textContent = store.delivery_info;
     document.getElementById("store-returns").textContent = store.returns_policy;
+    const hoursChip = document.getElementById("header-hours");
+    if (hoursChip) {
+      hoursChip.textContent = store.hours;
+    }
     this.renderProducts();
+    this.renderTrace();
   }
 
   /**
@@ -159,6 +168,21 @@ class ShopPage {
       if (product.id === this.highlightId) {
         card.classList.add("is-highlighted");
       }
+      const art = document.createElement("div");
+      art.className = "product-art";
+      art.innerHTML = ProductArt.svg(product.id);
+      const badges = document.createElement("div");
+      badges.className = "product-badges";
+      const stockBadge = document.createElement("span");
+      stockBadge.className = product.stock > 0 ? "badge in-stock" : "badge out-stock";
+      stockBadge.textContent = product.stock > 0 ? `${product.stock} in stock` : "Out of stock";
+      badges.append(stockBadge);
+      if (product.was_aud !== product.price_aud) {
+        const sale = document.createElement("span");
+        sale.className = "badge sale";
+        sale.textContent = "Sale";
+        badges.append(sale);
+      }
       const title = document.createElement("h3");
       title.textContent = product.name_en;
       const hindi = document.createElement("p");
@@ -173,17 +197,45 @@ class ShopPage {
         was.textContent = ` was $${product.was_aud}`;
         price.append(was);
       }
-      const stock = document.createElement("p");
-      stock.textContent = product.stock > 0 ? `${product.stock} in stock` : "Out of stock";
       const offer = document.createElement("p");
       offer.className = "offer";
       offer.textContent = product.offer;
       const id = document.createElement("p");
       id.className = "sku";
       id.textContent = product.id;
-      card.append(title, hindi, price, stock, offer, id);
+      const ask = document.createElement("button");
+      ask.type = "button";
+      ask.className = "ask-product";
+      ask.textContent = "Ask about this";
+      ask.addEventListener("click", () => {
+        document.dispatchEvent(new CustomEvent("dost-ask", {
+          detail: `Is the ${product.name_en} in stock, and what does it cost?`,
+        }));
+      });
+      card.append(art, badges, title, hindi, price, offer, id, ask);
       list.append(card);
     }
+  }
+
+  /**
+   * Show the highlighted product in the live-action rail.
+   *
+   * :param product: The product to show.
+   */
+  showFeatured(product) {
+    const panel = document.getElementById("shown-product");
+    if (!panel) {
+      return;
+    }
+    panel.replaceChildren();
+    const art = document.createElement("div");
+    art.className = "product-art";
+    art.innerHTML = ProductArt.svg(product.id);
+    const title = document.createElement("strong");
+    title.textContent = product.name_en;
+    const meta = document.createElement("p");
+    meta.textContent = `$${product.price_aud} · ${product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}`;
+    panel.append(art, title, meta);
   }
 
   /**
@@ -193,6 +245,9 @@ class ShopPage {
    */
   showOrder(result) {
     const panel = document.getElementById("order-result");
+    if (!panel) {
+      return;
+    }
     if (!result.ok) {
       panel.textContent = result.reason;
       return;
@@ -209,24 +264,72 @@ class ShopPage {
    */
   showCallback(callback) {
     const panel = document.getElementById("callback-result");
-    panel.textContent = `Callback saved for ${callback.name} on ${callback.phone}.`;
+    if (panel) {
+      panel.textContent = `Callback saved for ${callback.name} on ${callback.phone}.`;
+    }
   }
 
   /**
-   * Answer one no-key chat message and refresh the order or callback panels.
+   * Answer one no-key chat message, operate the page, and refresh the panels.
    *
    * :param text: What the visitor typed.
-   * :return: The reply text.
+   * :return: {reply, actions, highlightId, confirm}.
    */
   answerDemo(text) {
-    const reply = this.demo.answer(text);
+    const turn = this.demo.respond(text);
+    if (turn.highlightId) {
+      this.showProduct(turn.highlightId, { scroll: false });
+    }
     if (this.shop.latestCallback()) {
       this.showCallback(this.shop.latestCallback());
     }
     if (this.shop.lastOrderLookup && this.shop.lastOrderLookup.found) {
       this.showOrder({ ok: true, order: this.shop.lastOrderLookup.order, reason: "" });
+    } else if (this.shop.lastOrderLookup && this.shop.lastOrderLookup.found === false) {
+      this.showOrder({ ok: false, order: null, reason: "No order matched that number." });
     }
-    return reply;
+    this.recordActions(turn.actions);
+    return turn;
+  }
+
+  /**
+   * Add website actions to the live trace.
+   *
+   * :param actions: [{name, detail}].
+   */
+  recordActions(actions) {
+    for (const action of actions || []) {
+      this.actionTrace.push(action);
+    }
+    this.renderTrace();
+  }
+
+  /**
+   * Draw the live action trace.
+   */
+  renderTrace() {
+    const list = document.getElementById("action-trace");
+    if (!list) {
+      return;
+    }
+    list.replaceChildren();
+    const recent = this.actionTrace.slice(-8);
+    if (!recent.length) {
+      const empty = document.createElement("li");
+      empty.className = "trace-empty";
+      empty.textContent = "Ask a question to see the shop actions run.";
+      list.append(empty);
+      return;
+    }
+    for (const action of recent) {
+      const item = document.createElement("li");
+      const name = document.createElement("code");
+      name.textContent = action.name;
+      const detail = document.createElement("span");
+      detail.textContent = action.detail;
+      item.append(name, detail);
+      list.append(item);
+    }
   }
 
   /**
@@ -255,7 +358,7 @@ class ShopPage {
         event.preventDefault();
         const input = document.getElementById("fallback-input");
         ShopPage.addFallbackLine("user", input.value);
-        ShopPage.addFallbackLine("bot", this.answerDemo(input.value));
+        ShopPage.addFallbackLine("bot", this.answerDemo(input.value).reply);
         input.value = "";
       });
     }

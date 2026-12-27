@@ -1,6 +1,8 @@
 // No-key demo answers. This is not the agent network.
 // It reads the same Shop functions as the page, so a visitor without an API key
 // can still ask about stock, price, orders and store information.
+// Each turn also records which website actions the page ran, so the shop can
+// highlight a product, update the order panel, or confirm a callback.
 // The official assistant stays on the page for visitors who add a key, and for
 // the conformance check, which types a key and expects a model request.
 
@@ -16,6 +18,7 @@ export class DemoChat {
   constructor(shop) {
     this.shop = shop;
     this.pendingCallback = null;
+    this.lastTurn = DemoChat.emptyTurn();
   }
 
   /**
@@ -25,42 +28,62 @@ export class DemoChat {
    * :return: The reply text.
    */
   answer(text) {
+    return this.respond(text).reply;
+  }
+
+  /**
+   * Answer one visitor message and record the website actions that ran.
+   *
+   * :param text: What the visitor typed.
+   * :return: {reply, actions, highlightId, confirm}.
+   */
+  respond(text) {
+    this.lastTurn = DemoChat.emptyTurn();
     const message = String(text || "").trim();
     const lang = Language.replyLanguage(message);
     if (!message) {
-      return DemoChat.say(lang, {
+      this.lastTurn.reply = DemoChat.say(lang, {
         en: "Please type a product name, an order number, or a question about the shop.",
         hi: "कृपया उत्पाद का नाम, ऑर्डर नंबर, या दुकान के बारे में प्रश्न लिखें।",
         hinglish: "Product ka naam, order number, ya shop ke baare mein sawaal likhiye.",
       });
+      return this.lastTurn;
     }
     if (this.pendingCallback) {
-      return this.finishCallback(message, lang);
+      this.lastTurn.reply = this.finishCallback(message, lang);
+      this.lastTurn.confirm = this.pendingCallback?.step === "confirm";
+      return this.lastTurn;
     }
     if (DemoChat.wantsPaymentOrEdit(message)) {
-      return DemoChat.say(lang, {
+      this.note("get_shop_state", "Checked what this page can do");
+      this.lastTurn.reply = DemoChat.say(lang, {
         en: "This page cannot take a card payment or change an order. I can look up an order when you give the full order number, or I can save a staff callback if you want a person to help.",
         hi: "यह पेज कार्ड भुगतान नहीं ले सकता और ऑर्डर नहीं बदल सकता। पूरा ऑर्डर नंबर दें तो मैं स्थिति बता सकता हूँ, या स्टाफ कॉलबैक सहेज सकता हूँ।",
         hinglish: "Yeh page card payment nahi le sakta aur order change nahi kar sakta. Poora order number dijiye to main status bata sakta hoon, ya staff callback save kar sakta hoon.",
       });
+      return this.lastTurn;
     }
     if (DemoChat.wantsCallback(message)) {
       this.pendingCallback = { step: "name", name: "", phone: "", reason: message };
-      return DemoChat.say(lang, {
+      this.lastTurn.reply = DemoChat.say(lang, {
         en: "I can save a staff callback. What name should we use?",
         hi: "मैं स्टाफ कॉलबैक सहेज सकता हूँ। किस नाम से कॉल करें?",
         hinglish: "Main staff callback save kar sakta hoon. Kis naam se call karein?",
       });
+      return this.lastTurn;
     }
     const orderAnswer = this.answerOrder(message, lang);
     if (orderAnswer) {
-      return orderAnswer;
+      this.lastTurn.reply = orderAnswer;
+      return this.lastTurn;
     }
     const storeAnswer = this.answerStore(message, lang);
     if (storeAnswer) {
-      return storeAnswer;
+      this.lastTurn.reply = storeAnswer;
+      return this.lastTurn;
     }
-    return this.answerProduct(message, lang);
+    this.lastTurn.reply = this.answerProduct(message, lang);
+    return this.lastTurn;
   }
 
   /**
@@ -85,9 +108,9 @@ export class DemoChat {
       pending.phone = message;
       pending.step = "confirm";
       return DemoChat.say(lang, {
-        en: `Save a callback for ${pending.name} on ${pending.phone}? Reply yes to confirm, or no to cancel.`,
-        hi: `${pending.name} के लिए ${pending.phone} पर कॉलबैक सहेजें? पुष्टि के लिए हाँ लिखें, रद्द करने के लिए नहीं।`,
-        hinglish: `${pending.name} ke liye ${pending.phone} par callback save karein? Confirm ke liye yes likhiye, cancel ke liye no.`,
+        en: `Save a callback for ${pending.name} on ${pending.phone}? Confirm below, or reply yes or no.`,
+        hi: `${pending.name} के लिए ${pending.phone} पर कॉलबैक सहेजें? नीचे पुष्टि करें, या हाँ / नहीं लिखें।`,
+        hinglish: `${pending.name} ke liye ${pending.phone} par callback save karein? Neeche confirm kijiye, ya yes / no likhiye.`,
       });
     }
     if (DemoChat.isNo(message)) {
@@ -99,10 +122,11 @@ export class DemoChat {
       });
     }
     if (!DemoChat.isYes(message)) {
+      this.lastTurn.confirm = true;
       return DemoChat.say(lang, {
-        en: `Please reply yes to save the callback for ${pending.name} on ${pending.phone}, or no to cancel.`,
-        hi: `कॉलबैक सहेजने के लिए हाँ लिखें, रद्द करने के लिए नहीं।`,
-        hinglish: "Callback save karne ke liye yes likhiye, cancel ke liye no.",
+        en: `Please confirm to save the callback for ${pending.name} on ${pending.phone}, or cancel.`,
+        hi: `कॉलबैक सहेजने के लिए पुष्टि करें, रद्द करने के लिए नहीं चुनें।`,
+        hinglish: "Callback save karne ke liye confirm kijiye, cancel ke liye no.",
       });
     }
     const saved = this.shop.saveCallback({
@@ -114,6 +138,7 @@ export class DemoChat {
     if (!saved.ok) {
       return saved.reason;
     }
+    this.note("request_callback", `Saved callback for ${saved.callback.name}`);
     return DemoChat.say(lang, {
       en: `I saved a callback request for ${saved.callback.name}. A staff member will call ${saved.callback.phone}. This page cannot promise a clock time.`,
       hi: `${saved.callback.name} के लिए कॉलबैक सहेज लिया है। स्टाफ ${saved.callback.phone} पर कॉल करेगा। यह पेज समय नहीं बता सकता।`,
@@ -134,6 +159,7 @@ export class DemoChat {
       return "";
     }
     const result = this.shop.lookUpOrder(message);
+    this.note("look_up_order", result.ok ? `Looked up order ${result.order.order_no}` : result.reason);
     if (result.needsConfirmation) {
       return DemoChat.say(lang, {
         en: `${result.reason} I will not guess a nearby order.`,
@@ -181,6 +207,7 @@ export class DemoChat {
     }
     const info = this.shop.storeInfo(topic);
     const store = this.shop.store();
+    this.note("get_store_info", `Read ${topic} from the shop file`);
     if (topic === "hours") {
       return DemoChat.say(lang, {
         en: `${store.name} is open ${store.hours}.`,
@@ -217,7 +244,9 @@ export class DemoChat {
    * :return: Reply text.
    */
   answerProduct(message, lang) {
+    this.note("get_shop_state", "Read the catalogue from the shop file");
     const found = this.shop.findProducts(message);
+    this.note("find_product", found.ok ? `Matched ${found.matches.length} product${found.matches.length === 1 ? "" : "s"}` : found.reason);
     if (!found.ok) {
       return DemoChat.say(lang, {
         en: "I could not match that to a product in the shop file. Please name the product, or ask for a staff callback.",
@@ -234,6 +263,8 @@ export class DemoChat {
       });
     }
     const product = found.matches[0];
+    this.lastTurn.highlightId = product.id;
+    this.note("show_product", `Highlighted ${product.name_en} on the page`);
     const stockLine = product.stock > 0
       ? `${product.stock} in stock`
       : "out of stock";
@@ -242,6 +273,25 @@ export class DemoChat {
       hi: `${product.name_hi} (${product.name_en}, ${product.id}) की कीमत $${product.price_aud} है। पहले $${product.was_aud} थी। ऑफ़र: ${product.offer}। स्टॉक: ${product.stock}।`,
       hinglish: `${product.name_en} (${product.id}) ki keemat $${product.price_aud} hai. Pehle $${product.was_aud} thi. Offer: ${product.offer}. Stock: ${product.stock}.`,
     });
+  }
+
+  /**
+   * Record one website action for this turn.
+   *
+   * :param name: Action name.
+   * :param detail: Short result text.
+   */
+  note(name, detail) {
+    this.lastTurn.actions.push({ name: name, detail: detail });
+  }
+
+  /**
+   * Empty turn result.
+   *
+   * :return: A blank turn.
+   */
+  static emptyTurn() {
+    return { reply: "", actions: [], highlightId: "", confirm: false };
   }
 
   /**
@@ -262,7 +312,7 @@ export class DemoChat {
    * :return: True for a callback request.
    */
   static wantsCallback(message) {
-    return /(callback|call me|call back|staff|कॉलबैक|वापस कॉल|call back)/i.test(message);
+    return /(callback|call me|call back|कॉलबैक|वापस कॉल|staff member to call)/i.test(message);
   }
 
   /**

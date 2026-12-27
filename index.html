@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Dost Home Living in Parramatta: ask about furniture stock, prices, orders and shop hours in English, Hindi or Hinglish.">
   <title>Dost Home Living</title>
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
@@ -12,9 +13,14 @@
 </head>
 <body>
   <header class="site-header">
-    <p class="eyebrow">Parramatta, Sydney</p>
-    <h1 id="store-name">Dost Home Living</h1>
-    <p class="lede">Furniture and home goods. Ask about stock, price, an order, or the shop, in English or Hindi.</p>
+    <div class="brand-row">
+      <div>
+        <p class="eyebrow">Parramatta · Sydney</p>
+        <h1 id="store-name">Dost Home Living</h1>
+      </div>
+      <p class="header-hours" id="header-hours">Monday to Saturday 9am to 6pm, Sunday 10am to 4pm</p>
+    </div>
+    <p class="lede">Furniture and home goods for Western Sydney households. Ask in English, Hindi or Hinglish — stock, price, an order, or the shop.</p>
     <p id="page-status" class="status" role="status"></p>
   </header>
 
@@ -24,26 +30,48 @@
         <h2 id="assistant-heading">Ask Dost Home Living</h2>
         <p id="demo-status" class="demo-status" role="status">Instant demo mode · answering from live store data · 6 website actions ready</p>
       </div>
-      <p class="assistant-lead">No API key needed. Ask in English, Hindi or Hinglish. Answers come from the shop file.</p>
+      <p class="assistant-lead">No API key needed. The assistant answers from the shop file and operates this page: it can highlight a product, look up an order, or save a callback after you confirm.</p>
+      <ol class="judge-path" aria-label="Two-minute judge path">
+        <li>Stock</li>
+        <li>Hinglish</li>
+        <li>Hindi order</li>
+        <li>Hours</li>
+        <li>Partial order</li>
+        <li>Payment refusal</li>
+        <li>Callback</li>
+      </ol>
       <div id="quick-prompts" class="quick-prompts" aria-label="Quick test questions">
-        <button type="button" class="quick-prompt" data-prompt="Is the recliner armchair in stock, and what does it cost?">Recliner stock and price</button>
-        <button type="button" class="quick-prompt" data-prompt="sofa kitne ka hai?">sofa kitne ka hai?</button>
-        <button type="button" class="quick-prompt" data-prompt="ऑर्डर 1042 का स्टेटस क्या है?">ऑर्डर 1042 का स्टेटस क्या है?</button>
-        <button type="button" class="quick-prompt" data-prompt="When is the shop open?">Opening hours</button>
+        <button type="button" class="quick-prompt" data-prompt="Is the recliner armchair in stock, and what does it cost?">1 · Recliner stock and price</button>
+        <button type="button" class="quick-prompt" data-prompt="sofa kitne ka hai?">2 · sofa kitne ka hai?</button>
+        <button type="button" class="quick-prompt" data-prompt="ऑर्डर 1042 का स्टेटस क्या है?">3 · ऑर्डर 1042 का स्टेटस क्या है?</button>
+        <button type="button" class="quick-prompt" data-prompt="When is the shop open?">4 · Opening hours</button>
+        <button type="button" class="quick-prompt" data-prompt="order 104">5 · Partial order 104</button>
+        <button type="button" class="quick-prompt" data-prompt="Can you change my order and take a card payment?">6 · Card payment refusal</button>
+        <button type="button" class="quick-prompt" data-prompt="Please ask a staff member to call me back.">7 · Staff callback</button>
       </div>
       <p id="assistant-status" class="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
+      <div class="hero-grid">
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-panels">
+            <div data-ns-slot="chat"></div>
+            <div data-ns-slot="agents"></div>
+          </div>
+          <details class="advanced-ai">
+            <summary>Advanced: Connect your own AI key</summary>
+            <p class="advanced-note">Optional. Instant demo mode already answers from the shop file. Add a key only if you want the live AI model. The key stays in this browser.</p>
+            <div data-ns-slot="settings"></div>
+            <button type="button" id="use-demo-mode" class="use-demo-mode" hidden>Use instant demo mode</button>
+          </details>
         </div>
-        <details class="advanced-ai">
-          <summary>Advanced: Connect your own AI key</summary>
-          <p class="advanced-note">Optional. Instant demo mode already answers from the shop file. Add a key only if you want the live AI model. The key stays in this browser.</p>
-          <div data-ns-slot="settings"></div>
-          <button type="button" id="use-demo-mode" class="use-demo-mode" hidden>Use instant demo mode</button>
-        </details>
+        <aside class="action-rail" aria-labelledby="action-rail-heading">
+          <h3 id="action-rail-heading">Live website actions</h3>
+          <p class="rail-note">Each reply lists the shop actions that ran on this page.</p>
+          <div id="shown-product" class="shown-product">
+            <p>A matching product will appear here and on its card.</p>
+          </div>
+          <ol id="action-trace" class="action-trace"></ol>
+        </aside>
       </div>
       <div id="fallback-chat" class="fallback-chat" hidden>
         <div id="fallback-log" class="fallback-log" aria-live="polite"></div>
@@ -56,10 +84,42 @@
     </section>
 
     <section aria-labelledby="products-heading">
-      <h2 id="products-heading">Products</h2>
-      <p>Prices are in Australian dollars. Stock and offers come from the shop file.</p>
+      <h2 id="products-heading">On the floor</h2>
+      <p>Ten pieces from the shop file. Prices are in Australian dollars. Ask about any card, or tap Ask about this.</p>
       <div id="product-list" class="product-list"></div>
     </section>
+
+    <details class="agentic-web" id="open-agentic-web">
+      <summary>Open Agentic Web · discovery and capabilities</summary>
+      <div class="agentic-grid">
+        <div>
+          <h3>This site as an agent</h3>
+          <p>The published network is <code>dost_home_living</code>. Other agent sites can read the manifest and call the public shop reads.</p>
+          <ul class="file-links">
+            <li><a href="agent-manifest.json">agent-manifest.json</a></li>
+            <li><a href="dost_home_living.network.json">dost_home_living.network.json</a></li>
+            <li><a href="links.json">links.json</a></li>
+            <li><a href="runtime/index.js">runtime/index.js</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Public to other agent sites</h3>
+          <ul>
+            <li><code>get_shop_state</code> — catalogue and store facts</li>
+            <li><code>find_product</code> — price, stock and offer</li>
+            <li><code>get_store_info</code> — hours, address, delivery, returns</li>
+          </ul>
+        </div>
+        <div>
+          <h3>On this page only</h3>
+          <ul>
+            <li><code>look_up_order</code> — full order number only</li>
+            <li><code>show_product</code> — highlights a card</li>
+            <li><code>request_callback</code> — asks you first</li>
+          </ul>
+        </div>
+      </div>
+    </details>
 
     <section aria-labelledby="store-heading" class="store-grid">
       <h2 id="store-heading">Visit the shop</h2>
@@ -105,7 +165,7 @@
   </main>
 
   <footer>
-    <p>Fictional shop for a demo. Other agent sites can call the network <code>dost_home_living</code>.</p>
+    <p>Fictional shop for a demo, built for bilingual households who shop in Parramatta. Other agent sites can call the network <code>dost_home_living</code>.</p>
   </footer>
 </body>
 </html>
