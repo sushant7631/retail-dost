@@ -50,9 +50,14 @@ export class DemoChat {
       return this.lastTurn;
     }
     if (this.pendingCallback) {
-      this.lastTurn.reply = this.finishCallback(message, lang);
-      this.lastTurn.confirm = this.pendingCallback?.step === "confirm";
-      return this.lastTurn;
+      // A new shop question must not be trapped as a callback name, phone or confirmation.
+      if (this.isNewShopIntent(message) && !DemoChat.isYes(message) && !DemoChat.isNo(message)) {
+        this.pendingCallback = null;
+      } else {
+        this.lastTurn.reply = this.finishCallback(message, lang);
+        this.lastTurn.confirm = this.pendingCallback?.step === "confirm";
+        return this.lastTurn;
+      }
     }
     if (DemoChat.wantsPaymentOrEdit(message)) {
       this.note("get_shop_state", "Checked what this page can do");
@@ -193,9 +198,9 @@ export class DemoChat {
   answerStore(message, lang) {
     const text = message.toLowerCase();
     let topic = "";
-    if (/(hour|open|समय|खुल|khul|kab khul)/i.test(text)) {
+    if (DemoChat.wantsHours(message)) {
       topic = "hours";
-    } else if (/(address|where|पता|kahan|kaha)/i.test(text)) {
+    } else if (/(address|where is the shop|where are you|पता|kahan|kaha)/i.test(text)) {
       topic = "address";
     } else if (/(return|refund|वापस|वापसी)/i.test(text)) {
       topic = "returns";
@@ -292,6 +297,48 @@ export class DemoChat {
    */
   static emptyTurn() {
     return { reply: "", actions: [], highlightId: "", confirm: false };
+  }
+
+  /**
+   * True when the visitor is asking a new shop question, not continuing a callback.
+   *
+   * :param message: Visitor text.
+   * :return: True for a product, order, store, payment or callback-request question.
+   */
+  isNewShopIntent(message) {
+    if (DemoChat.wantsPaymentOrEdit(message) || DemoChat.wantsCallback(message)) {
+      return true;
+    }
+    if (/(order|ऑर्डर|आर्डर)/i.test(message)) {
+      return true;
+    }
+    if (DemoChat.wantsHours(message) || /(address|where is the shop|delivery|returns|पता|डिलीवरी|वापसी)/i.test(message)) {
+      return true;
+    }
+    const found = this.shop.findProducts(message);
+    return Boolean(found.ok && found.matches.length);
+  }
+
+  /**
+   * True only for a clear opening-hours question. A loose "open" match is not enough.
+   *
+   * :param message: Visitor text.
+   * :return: True for an hours question.
+   */
+  static wantsHours(message) {
+    const text = String(message || "");
+    return /\b(opening hours|opening time|store hours|shop hours|what time|when .{0,24}open|are you open|shop open|store open)\b/i.test(text)
+      || /\bhours\b/i.test(text)
+      || /(समय|खुलने|कब खुल|खुला रहता|खुली)/.test(text)
+      || /\b(kab khul|khula|khulte)\b/i.test(text);
+  }
+
+  /**
+   * Clear a callback that is waiting for a name, phone or confirmation.
+   */
+  reset() {
+    this.pendingCallback = null;
+    this.lastTurn = DemoChat.emptyTurn();
   }
 
   /**

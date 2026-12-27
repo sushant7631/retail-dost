@@ -164,3 +164,93 @@ test("language choice", () => {
   assert.equal(Language.replyLanguage("sofa kitne ka hai?"), "hinglish");
   assert.equal(Language.replyLanguage("कीमत क्या है?"), "hi");
 });
+
+const QUICK_PROMPTS = [
+  "Is the recliner armchair in stock, and what does it cost?",
+  "sofa kitne ka hai?",
+  "ऑर्डर 1042 का स्टेटस क्या है?",
+  "When is the shop open?",
+  "order 104",
+  "Can you change my order and take a card payment?",
+  "Please ask a staff member to call me back.",
+];
+
+const HOURS_REPLY = `Dost Home Living is open ${data.store.hours}.`;
+
+function expectedQuickReply(prompt) {
+  if (prompt === QUICK_PROMPTS[0]) {
+    return /recliner armchair \(P004\) costs \$499[\s\S]*out of stock/i;
+  }
+  if (prompt === QUICK_PROMPTS[1]) {
+    return /3-seater fabric sofa \(P001\) ki keemat \$899/i;
+  }
+  if (prompt === QUICK_PROMPTS[2]) {
+    return /ऑर्डर 1042[\s\S]*out for delivery/;
+  }
+  if (prompt === QUICK_PROMPTS[3]) {
+    return new RegExp(HOURS_REPLY.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  }
+  if (prompt === QUICK_PROMPTS[4]) {
+    return /full order number[\s\S]*will not guess/i;
+  }
+  if (prompt === QUICK_PROMPTS[5]) {
+    return /cannot take a card payment[\s\S]*staff callback/i;
+  }
+  return /staff callback[\s\S]*name/i;
+}
+
+function assertDistinctPromptReply(prompt, reply) {
+  assert.match(reply, expectedQuickReply(prompt));
+  if (prompt !== QUICK_PROMPTS[3]) {
+    assert.notEqual(reply, HOURS_REPLY);
+    assert.doesNotMatch(reply, /is open Monday to Saturday/i);
+  }
+}
+
+test("all 7 quick-test prompts return distinct answers in order", () => {
+  const demo = new DemoChat(new Shop(data));
+  const replies = QUICK_PROMPTS.map((prompt) => demo.answer(prompt));
+  assert.equal(new Set(replies).size, QUICK_PROMPTS.length);
+  QUICK_PROMPTS.forEach((prompt, index) => assertDistinctPromptReply(prompt, replies[index]));
+});
+
+test("quick-test prompts stay distinct when asked hours first and in reverse", () => {
+  const hoursFirst = [QUICK_PROMPTS[3], QUICK_PROMPTS[0], QUICK_PROMPTS[1], QUICK_PROMPTS[2], QUICK_PROMPTS[4], QUICK_PROMPTS[5], QUICK_PROMPTS[6]];
+  const reverse = [...QUICK_PROMPTS].reverse();
+  for (const order of [hoursFirst, reverse]) {
+    const demo = new DemoChat(new Shop(data));
+    const replies = order.map((prompt) => demo.answer(prompt));
+    order.forEach((prompt, index) => assertDistinctPromptReply(prompt, replies[index]));
+  }
+});
+
+test("a callback in progress does not trap later shop questions", () => {
+  const demo = new DemoChat(new Shop(data));
+  assert.match(demo.answer(QUICK_PROMPTS[6]), /name/i);
+  assertDistinctPromptReply(QUICK_PROMPTS[1], demo.answer(QUICK_PROMPTS[1]));
+  assertDistinctPromptReply(QUICK_PROMPTS[3], demo.answer(QUICK_PROMPTS[3]));
+  assertDistinctPromptReply(QUICK_PROMPTS[0], demo.answer(QUICK_PROMPTS[0]));
+});
+
+test("free-text English, Hinglish and Hindi questions do not fall back to hours", () => {
+  const demo = new DemoChat(new Shop(data));
+  const english = demo.answer("How much is the sofa?");
+  assert.match(english, /\$899/);
+  assert.doesNotMatch(english, /is open Monday/i);
+  const hinglish = demo.answer("recliner kitne ka hai?");
+  assert.match(hinglish, /\$499/);
+  assert.doesNotMatch(hinglish, /is open Monday/i);
+  const hindi = demo.answer("सोफा की कीमत क्या है?");
+  assert.match(hindi, /\$899/);
+  assert.doesNotMatch(hindi, /is open Monday/i);
+});
+
+test("product-card ask strings return that product, not opening hours", () => {
+  const demo = new DemoChat(new Shop(data));
+  for (const product of data.products) {
+    const reply = demo.answer(`Is the ${product.name_en} in stock, and what does it cost?`);
+    assert.match(reply, new RegExp(product.name_en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.match(reply, new RegExp(`\\$${product.price_aud}`));
+    assert.doesNotMatch(reply, /is open Monday/i);
+  }
+});
