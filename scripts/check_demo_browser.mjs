@@ -193,7 +193,7 @@ export async function runBrowserCheck({ screenshots = false, docsDir = path.join
         await clickPreset(cdp, 'hi-order-1042');
         const p2 = await traceSummary(cdp);
         check('desktop: preset 2 trace shows order_status, language hi', p2.toolCalls.join(',') === 'order_status' && p2.languages[0] === 'hi', p2.toolCalls.join(',') + ' / ' + p2.languages.join(','));
-        check('desktop: preset 2 reads order digit by digit', p2.transcript.some((t) => /one zero four two/.test(t)), '');
+        check('desktop: preset 2 reads order digit by digit', p2.transcript.some((t) => /एक शून्य चार दो/.test(t)), '');
         // Preset 3: Hinglish partial order refused with no tool call.
         await clickPreset(cdp, 'hinglish-partial-104');
         const p3 = await traceSummary(cdp);

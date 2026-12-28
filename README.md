@@ -28,14 +28,14 @@ Or start the server and open [http://localhost:8000/demo](http://localhost:8000/
 
 The page shows a green **Zero-Spend Mode ($0 API / $0 Twilio)** badge and four one-click judge presets. Each preset starts a fresh simulated call:
 
-1. **English · stock & price.** "Do you have the cotton bedsheet set, queen in stock and how much is it?" Calls `get_price` and `check_stock`.
-2. **Hindi · order 1042.** "ऑर्डर 1042 का स्टेटस क्या है?" ("What is the status of order 1042?") Calls `order_status` and reads the order number back digit by digit.
+1. **English · stock & price.** "Do you have the cotton bedsheet set, queen in stock and how much is it?" Calls `get_price` and `check_stock`. The bedsheet set costs 129 Australian dollars and 84 are in stock.
+2. **Hindi · order 1042.** "ऑर्डर 1042 का स्टेटस क्या है?" ("What is the status of order 1042?") Calls `order_status` and replies in Hindi, reading the order number back digit by digit and saying the order is packed.
 3. **Hinglish · partial order 104.** "order 104 kahan hai?" ("Where is order 104?") The partial number is refused and not guessed. No `order_status` call is made.
-4. **Out of stock → staff callback.** Four turns: the recliner is out of stock, the caller asks for a callback, gives a synthetic name and phone number, and says yes. `request_callback` runs only after that yes.
+4. **Out of stock → staff callback.** Four turns: the recliner is out of stock and the assistant offers a staff callback, the caller says yes, the assistant asks for a name, the caller gives a synthetic name and phone number, and then confirms with a second yes. `request_callback` runs only after that second yes.
 
 Beside the transcript, the **Live Tool Trace** shows one card per caller turn: the language detected (`en`, `hi`, or `hinglish`), and every real `executeTool()` call with its JSON arguments and the result read from the shop file. A turn that makes no tool call says so, which is how the partial-order refusal is visible.
 
-**Reset conversation** clears the transcript and the trace. Buttons and the input show a visible keyboard focus ring, and the layout stacks into one column on a 375px-wide phone screen.
+**Reset conversations** clears the transcript and the trace. Buttons and the input show a visible keyboard focus ring, and the layout stacks into one column on a 375px-wide phone screen.
 
 The presets are also available as read-only JSON at `GET /api/demo-presets`.
 
@@ -200,7 +200,7 @@ You should hear a short Hinglish greeting from Retail Dost. Try:
 - "What is your returns policy?"
 - "Please ask someone to call Anita back about the recliner."
 
-The assistant should read order **1042** as "one zero four two", then say it is out for delivery on Saturday twenty December, nine am to one pm. The other sample orders are 1057, 1063, and 1071.
+The assistant should read order **1042** as "one zero four two", then say it is packed, with delivery on Saturday twenty December, nine am to one pm. The other sample orders are 1057, 1063, and 1071.
 
 Watch the terminal. Each tool lookup is printed there. Saved callbacks are in `data/callbacks.json` (that file is created on the first callback, and it is not committed).
 
@@ -270,7 +270,7 @@ Caller → Twilio Voice → Conversation Relay (listens and speaks)
 2. The XML tells Conversation Relay to open `wss://your-host/ws`.
 3. The caller speaks. Conversation Relay sends a `prompt` message with the text and a language tag.
 4. The server asks the model. For a price, a stock count, or an order, the model must call a tool. The tool reads `data/store-data.json` and returns words, not raw digits.
-5. The server sends `text` tokens back. Conversation Relay speaks them.
+5. The server sends the reply back one sentence at a time as `text` messages. Conversation Relay speaks them.
 
 The tools are `check_stock`, `get_price`, `order_status`, `store_info`, and `request_callback`.
 

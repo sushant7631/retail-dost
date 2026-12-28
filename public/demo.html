@@ -74,6 +74,7 @@
       .presets { grid-template-columns: minmax(0, 1fr); }
       form button { flex: 1 1 auto; }
     }
+      .tlabel { font-weight: 700; color: #6b3a1f; margin-bottom: 0.15rem; }
   </style>
 </head>
 <body>
@@ -88,7 +89,7 @@
       <strong>No phone number and no paid API are used.</strong>
       This is a free text simulation of a Hindi, English or Hinglish call. It is not a live Twilio phone call.
       Live phone calls still use <code>/twiml</code> and <code>/ws</code>, and those need a Twilio number.
-      A live Anthropic reply is off unless someone explicitly asks for it and an API key is provided.
+      The live AI model is switched off on this page.
     </div>
 
     <section aria-labelledby="presets-title">
@@ -104,7 +105,7 @@
       <label class="sr" for="text">Caller message</label>
       <input id="text" type="text" autocomplete="off" placeholder="sofa kitne ka hai?" aria-label="Caller message">
       <button class="primary" type="submit">Send</button>
-      <button type="button" id="reset" aria-label="Reset conversation and clear the transcript and tool trace">Reset conversation</button>
+      <button type="button" id="reset" aria-label="Reset conversation and clear the transcript and tool trace">Reset conversations</button>
     </form>
 
     <div class="layout">
@@ -137,7 +138,7 @@
       { id: 'en-stock-price', label: '1 · English · stock & price', description: 'English stock and price check.', turns: ['Do you have the cotton bedsheet set, queen in stock and how much is it?'] },
       { id: 'hi-order-1042', label: '2 · Hindi · order 1042', description: 'Hindi order status, read back digit by digit.', turns: ['ऑर्डर 1042 का स्टेटस क्या है?'] },
       { id: 'hinglish-partial-104', label: '3 · Hinglish · partial order 104', description: 'Partial order number refused, not guessed.', turns: ['order 104 kahan hai?'] },
-      { id: 'callback-confirm', label: '4 · Out of stock → staff callback', description: 'Callback saved only after an explicit yes.', turns: ['Is the recliner armchair in stock?', 'Please arrange a staff callback', 'My name is Priya, phone 0400 000 000', 'yes'] },
+      { id: 'callback-confirm', label: '4 · Out of stock → staff callback', description: 'Callback saved only after an explicit yes.', turns: ['Is the recliner armchair in stock?', 'yes', 'My name is Priya, phone 0400 000 000', 'yes'] },
     ];
     const prompts = [
       ['Hinglish · sofa', 'sofa kitne ka hai?'],
@@ -146,6 +147,13 @@
       ['Payment refusal', 'Can I pay by card and change my order?'],
     ];
 
+    const TOOL_LABELS = {
+      get_price: 'Product search and price',
+      check_stock: 'Stock check',
+      order_status: 'Order status',
+      store_info: 'Store information',
+      request_callback: 'Callback request (after consent)',
+    };
     let sessionId = newSession();
     let turns = 0;
     let calls = 0;
@@ -203,6 +211,7 @@
         calls += 1;
         const block = el('div', 'call');
         block.dataset.tool = tool.name;
+        if (TOOL_LABELS[tool.name]) block.appendChild(el('div', 'tlabel', TOOL_LABELS[tool.name]));
         block.appendChild(el('div', 'fname', 'executeTool("' + tool.name + '", args)'));
         block.appendChild(el('div', 'k', 'Arguments (JSON)'));
         block.appendChild(el('pre', 'args', JSON.stringify(tool.args, null, 2)));

@@ -47,8 +47,9 @@ test('simulated Hindi order 1042 is read back digit by digit', async () => {
   assert.equal(result.style, 'hindi');
   assert.equal(result.tools[0].name, 'order_status');
   assert.equal(result.tools[0].args.order_no, '1042');
-  assert.match(result.reply, /one zero four two/);
-  assert.match(result.reply, /out for delivery/);
+  assert.match(result.reply, /एक शून्य चार दो/);
+  assert.match(result.reply, /पैक हो गया है/);
+  assert.match(result.tools[0].result, /Status: packed/);
   assert.equal(/\d/.test(result.reply), false);
 });
 
@@ -188,7 +189,7 @@ test('GET /demo and POST /api/simulate work without keys, and /twiml is unchange
     assert.equal(simulated.status, 200);
     const body = await simulated.json();
     assert.equal(body.mode, 'simulated');
-    assert.match(body.reply, /one zero four two/);
+    assert.match(body.reply, /एक शून्य चार दो/);
 
     const twiml = await fetch('http://127.0.0.1:' + port + '/twiml');
     assert.equal(twiml.status, 200);
@@ -300,7 +301,7 @@ test('judge presets cover English stock/price, Hindi order, Hinglish partial ord
   assert.equal(hi.trace.language, 'hi');
   assert.equal(hi.trace.toolCalls[0].name, 'order_status');
   assert.deepEqual(hi.trace.toolCalls[0].args, { order_no: '1042' });
-  assert.match(hi.reply, /one zero four two/);
+  assert.match(hi.reply, /एक शून्य चार दो/);
 
   const [hinglish] = await run(JUDGE_PRESETS[2], 'preset-hinglish');
   assert.equal(hinglish.language, 'hinglish');
@@ -314,6 +315,8 @@ test('judge presets cover English stock/price, Hindi order, Hinglish partial ord
   assert.deepEqual(cb[0].trace.toolCalls.map((c) => c.name), ['check_stock']);
   assert.match(cb[0].reply, /Out of stock/);
   assert.equal(cb[1].trace.toolCalls.length, 0);
+  assert.match(cb[0].reply, /staff callback/);
+  assert.match(cb[1].reply, /Please tell me your name/);
   assert.equal(cb[2].trace.toolCalls.length, 0);
   assert.match(cb[2].reply, /Should I save this callback/);
   assert.equal(cb[3].trace.toolCalls[0].name, 'request_callback');

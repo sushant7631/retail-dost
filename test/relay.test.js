@@ -115,7 +115,8 @@ test('status page, health, and Conversation Relay TwiML', async () => {
 
     const twiml = await fetch(`http://127.0.0.1:${port}/twiml`);
     const xml = await twiml.text();
-    assert.match(xml, /<ConversationRelay/);
+    assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?><Response><Connect><ConversationRelay /);
+    assert.match(xml, /<\/ConversationRelay><\/Connect><\/Response>$/);
     assert.match(xml, new RegExp(`wss://127\\.0\\.0\\.1:${port}/ws`));
     assert.match(xml, /transcriptionLanguage="multi"/);
     assert.match(xml, /ttsProvider="ElevenLabs"/);
@@ -299,6 +300,16 @@ test('a mocked Conversation Relay call uses tools and switches language', async 
       assert.equal(texts.at(-1).token, '');
       assert.ok(texts[0].lang, 'first token should set the reply language');
       for (const message of texts.slice(1)) assert.equal(message.lang, undefined);
+      // Exact Conversation Relay text message format, one sentence per message.
+      assert.deepEqual(Object.keys(texts[0]).sort(), ['lang', 'last', 'token', 'type']);
+      for (const message of texts.slice(1)) assert.deepEqual(Object.keys(message).sort(), ['last', 'token', 'type']);
+      assert.deepEqual(texts.at(-1), { type: 'text', token: '', last: true });
+      for (const message of texts.slice(0, -1)) {
+        assert.equal(message.type, 'text');
+        assert.equal(message.last, false);
+        assert.match(message.token.trim(), /[.!?।]$/, message.token);
+        assert.equal(/[.!?।]\s+\S/.test(message.token), false, message.token);
+      }
       const said = spokenText(texts);
       assert.equal(/\d/.test(said), false, said);
       return { said, lang: texts[0].lang };
@@ -321,7 +332,7 @@ test('a mocked Conversation Relay call uses tools and switches language', async 
     const order = await say('Where is order 1042?', 'en');
     assert.equal(order.lang, ENGLISH);
     assert.match(order.said, /one zero four two/);
-    assert.match(order.said, /out for delivery/);
+    assert.match(order.said, /Status: packed/);
     assert.match(order.said, /Saturday twenty December/);
 
     const hours = await say('What time are you open?', 'en');
