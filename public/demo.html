@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Retail Dost · zero-spend simulated caller</title>
+  <style>
+    :root { color-scheme: light; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body { margin: 0; font-family: Georgia, "Iowan Old Style", serif; background: #f6f1e8; color: #241c14; }
+    main { max-width: 74rem; margin: 0 auto; padding: 1.25rem 1.1rem 3rem; }
+    h1 { font-weight: 500; letter-spacing: -0.03em; margin: 0 0 0.3rem; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+    h2 { font-weight: 500; font-size: 1.15rem; margin: 0 0 0.4rem; }
+    p, li, label { line-height: 1.45; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    code { font-size: 0.92em; overflow-wrap: anywhere; }
+    .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: #14532d; color: #fff; border-radius: 999px;
+      padding: 0.4rem 0.9rem; font-family: system-ui, sans-serif; font-weight: 700;
+      font-size: 0.95rem; letter-spacing: 0.01em;
+    }
+    .badge::before { content: ""; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #86efac; }
+    .note { background: #fffaf3; border: 1px solid #e2d3c0; border-radius: 12px; padding: 0.8rem 1rem; margin-top: 0.8rem; }
+    .presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 1rem 0 0.6rem; }
+    button { font: inherit; cursor: pointer; border-radius: 999px; border: 1px solid #c9b49a; background: #fff; padding: 0.4rem 0.8rem; color: inherit; }
+    button.preset {
+      border-radius: 12px; text-align: left; padding: 0.6rem 0.8rem; border: 1.5px solid #6b3a1f; background: #fff;
+      display: grid; gap: 0.15rem; min-width: 0;
+    }
+    button.preset .plabel { font-weight: 700; }
+    button.preset .ptext { font-size: 0.88rem; color: #4a3828; overflow-wrap: anywhere; }
+    button.preset[aria-pressed="true"] { background: #6b3a1f; color: #fff; }
+    button.preset[aria-pressed="true"] .ptext { color: #fbeede; }
+    button.primary { background: #6b3a1f; color: #fff; border-color: #6b3a1f; }
+    button:disabled { opacity: 0.6; cursor: progress; }
+    button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible {
+      outline: 3px solid #1d4ed8; outline-offset: 2px;
+    }
+    .more { margin: 0.2rem 0 0.6rem; }
+    .more summary { cursor: pointer; color: #6b3a1f; }
+    .prompts { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.6rem 0; }
+    form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+    input[type="text"] { flex: 1 1 14rem; min-width: 0; font: inherit; padding: 0.55rem 0.7rem; border-radius: 10px; border: 1px solid #c9b49a; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
+    .panel { background: #fffaf3; border: 1px solid #e2d3c0; border-radius: 14px; padding: 0.85rem; min-width: 0; }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.4rem; }
+    #log, #trace { display: grid; gap: 0.7rem; margin-top: 0.6rem; }
+    .turn { background: #fff; border-radius: 12px; padding: 0.7rem 0.85rem; border: 1px solid #eadfce; overflow-wrap: anywhere; }
+    .turn.agent { border-left: 4px solid #6b3a1f; }
+    .who { font-size: 0.85rem; color: #6b3a1f; margin: 0 0 0.2rem; }
+    .meta { font-size: 0.85rem; color: #5c4a3a; }
+    .empty { color: #6b5a48; font-style: italic; margin: 0.4rem 0 0; }
+    .trace-turn { background: #fff; border: 1px solid #eadfce; border-radius: 12px; padding: 0.65rem 0.75rem; min-width: 0; }
+    .trace-turn header { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.4rem; }
+    .pill { font-family: system-ui, sans-serif; font-size: 0.78rem; border-radius: 999px; padding: 0.12rem 0.55rem; border: 1px solid #c9b49a; background: #f6f1e8; }
+    .pill.lang { background: #e0e7ff; border-color: #a5b4fc; color: #1e1b4b; font-weight: 700; }
+    .pill.zero { background: #dcfce7; border-color: #86efac; color: #14532d; font-weight: 700; }
+    .call { border-left: 3px solid #14532d; padding: 0.35rem 0 0.35rem 0.6rem; margin-top: 0.45rem; min-width: 0; }
+    .call .fname { font-family: ui-monospace, monospace; font-weight: 700; overflow-wrap: anywhere; }
+    .call .k { font-family: system-ui, sans-serif; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: #5c4a3a; margin: 0.3rem 0 0.1rem; }
+    pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 0.82rem; background: #f6f1e8; border-radius: 8px; padding: 0.35rem 0.5rem; max-width: 100%; }
+    .nocall { margin: 0.3rem 0 0; font-size: 0.9rem; color: #7c2d12; }
+    a { color: #6b3a1f; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 520px) {
+      main { padding: 1rem 0.75rem 2.5rem; }
+      .presets { grid-template-columns: minmax(0, 1fr); }
+      form button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <p class="meta" style="margin:0">Fictional shop · synthetic catalogue · text simulation, not a phone call</p>
+      <span class="badge" id="spend-badge" role="status" aria-label="Zero-Spend Mode: zero dollars of API and zero dollars of Twilio">Zero-Spend Mode ($0 API / $0 Twilio)</span>
+    </div>
+    <h1>Retail Dost simulated caller</h1>
+    <p>Pick a judge preset or type what a caller would say. This page uses the same shop tools as the phone agent: <code>check_stock</code>, <code>get_price</code>, <code>order_status</code>, <code>store_info</code> and <code>request_callback</code>. Every price, stock count and order status comes from <code>data/store-data.json</code>.</p>
+    <div class="note">
+      <strong>No phone number and no paid API are used.</strong>
+      This is a free text simulation of a Hindi, English or Hinglish call. It is not a live Twilio phone call.
+      Live phone calls still use <code>/twiml</code> and <code>/ws</code>, and those need a Twilio number.
+      A live Anthropic reply is off unless someone explicitly asks for it and an API key is provided.
+    </div>
+
+    <section aria-labelledby="presets-title">
+      <h2 id="presets-title" style="margin-top:1rem">Judge presets</h2>
+      <div class="presets" id="presets" role="group" aria-label="One-click judge presets"></div>
+      <details class="more">
+        <summary>More example lines</summary>
+        <div class="prompts" id="prompts" role="group" aria-label="More example caller lines"></div>
+      </details>
+    </section>
+
+    <form id="form" aria-label="Send a caller line">
+      <label class="sr" for="text">Caller message</label>
+      <input id="text" type="text" autocomplete="off" placeholder="sofa kitne ka hai?" aria-label="Caller message">
+      <button class="primary" type="submit">Send</button>
+      <button type="button" id="reset" aria-label="Reset conversation and clear the transcript and tool trace">Reset conversation</button>
+    </form>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="transcript-title">
+        <div class="panel-head">
+          <h2 id="transcript-title">Transcript</h2>
+          <span class="meta" id="turn-count">0 turns</span>
+        </div>
+        <div id="log" aria-live="polite" aria-label="Call transcript">
+          <p class="empty" id="log-empty">No turns yet. Choose a judge preset to start.</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="trace-title">
+        <div class="panel-head">
+          <h2 id="trace-title">Live Tool Trace</h2>
+          <span class="meta" id="call-count">0 executeTool() calls</span>
+        </div>
+        <p class="meta" style="margin:0">Each card is one caller turn: the language detected, and every real <code>executeTool()</code> call with its JSON arguments and the result read from the shop file.</p>
+        <div id="trace" aria-live="polite" aria-label="Live tool trace">
+          <p class="empty" id="trace-empty">The trace appears here after the first turn.</p>
+        </div>
+      </section>
+    </div>
+
+    <p class="meta"><a href="/">Back to the server status page</a> · <a href="/health">Health</a></p>
+  </main>
+  <script>
+    const FALLBACK_PRESETS = [
+      { id: 'en-stock-price', label: '1 · English · stock & price', description: 'English stock and price check.', turns: ['Do you have the cotton bedsheet set, queen in stock and how much is it?'] },
+      { id: 'hi-order-1042', label: '2 · Hindi · order 1042', description: 'Hindi order status, read back digit by digit.', turns: ['ऑर्डर 1042 का स्टेटस क्या है?'] },
+      { id: 'hinglish-partial-104', label: '3 · Hinglish · partial order 104', description: 'Partial order number refused, not guessed.', turns: ['order 104 kahan hai?'] },
+      { id: 'callback-confirm', label: '4 · Out of stock → staff callback', description: 'Callback saved only after an explicit yes.', turns: ['Is the recliner armchair in stock?', 'Please arrange a staff callback', 'My name is Priya, phone 0400 000 000', 'yes'] },
+    ];
+    const prompts = [
+      ['Hinglish · sofa', 'sofa kitne ka hai?'],
+      ['Hours', 'What are your opening hours?'],
+      ['Unknown product', 'Do you sell a washing machine?'],
+      ['Payment refusal', 'Can I pay by card and change my order?'],
+    ];
+
+    let sessionId = newSession();
+    let turns = 0;
+    let calls = 0;
+    let busy = false;
+    const log = document.getElementById('log');
+    const trace = document.getElementById('trace');
+    const presetButtons = [];
+
+    function newSession() { return 'demo-' + Math.random().toString(36).slice(2); }
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function updateCounts() {
+      document.getElementById('turn-count').textContent = turns + (turns === 1 ? ' turn' : ' turns');
+      document.getElementById('call-count').textContent = calls + ' executeTool() call' + (calls === 1 ? '' : 's');
+    }
+
+    function addTurn(who, text, extra, isAgent) {
+      const empty = document.getElementById('log-empty');
+      if (empty) empty.remove();
+      const div = el('div', 'turn' + (isAgent ? ' agent' : ''));
+      div.appendChild(el('p', 'who', who));
+      div.appendChild(el('div', '', text));
+      if (extra) div.appendChild(extra);
+      log.appendChild(div);
+    }
+
+    function addTrace(turnNumber, callerText, data) {
+      const empty = document.getElementById('trace-empty');
+      if (empty) empty.remove();
+      const info = data.trace || {};
+      const card = el('article', 'trace-turn');
+      card.dataset.turn = String(turnNumber);
+      const head = el('header');
+      head.appendChild(el('strong', '', 'Turn ' + turnNumber));
+      const lang = el('span', 'pill lang', 'language: ' + (info.language || data.language || 'en'));
+      lang.dataset.language = info.language || data.language || 'en';
+      head.appendChild(lang);
+      head.appendChild(el('span', 'pill', 'mode: ' + (data.mode || 'simulated')));
+      if (data.zeroSpend !== false) head.appendChild(el('span', 'pill zero', '$0 spend'));
+      card.appendChild(head);
+      card.appendChild(el('div', 'meta', 'Caller: ' + callerText));
+      const toolCalls = Array.isArray(info.toolCalls) ? info.toolCalls : (data.tools || []).map((t) => ({ name: t.name, args: t.args, result: t.result, source: 'data/store-data.json' }));
+      if (!toolCalls.length) {
+        const none = el('p', 'nocall', info.note || 'No executeTool() call on this turn.');
+        none.dataset.nocall = 'true';
+        card.appendChild(none);
+      }
+      for (const tool of toolCalls) {
+        calls += 1;
+        const block = el('div', 'call');
+        block.dataset.tool = tool.name;
+        block.appendChild(el('div', 'fname', 'executeTool("' + tool.name + '", args)'));
+        block.appendChild(el('div', 'k', 'Arguments (JSON)'));
+        block.appendChild(el('pre', 'args', JSON.stringify(tool.args, null, 2)));
+        block.appendChild(el('div', 'k', 'Result from ' + (tool.source || 'data/store-data.json')));
+        block.appendChild(el('pre', 'result', String(tool.result)));
+        card.appendChild(block);
+      }
+      trace.appendChild(card);
+    }
+
+    function setBusy(state) {
+      busy = state;
+      for (const b of presetButtons) b.disabled = state;
+    }
+
+    async function send(text) {
+      const message = String(text || '').trim();
+      if (!message) return;
+      turns += 1;
+      const turnNumber = turns;
+      addTurn('Caller · turn ' + turnNumber, message, null, false);
+      let data;
+      try {
+        const response = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ text: message, sessionId }),
+        });
+        data = await response.json();
+      } catch (error) {
+        data = { error: 'The simulated caller could not be reached.' };
+      }
+      const extra = el('div');
+      const meta = el('p', 'meta', 'Language: ' + (data.language || data.style || '') + ' · mode: ' + (data.mode || '') + (data.zeroSpend ? ' · zero spend' : ''));
+      extra.appendChild(meta);
+      if (data.tools && data.tools.length) {
+        const list = el('ul');
+        list.className = 'tools';
+        list.style.cssText = 'margin:0.4rem 0 0;padding-left:1.1rem;font-family:ui-monospace,monospace;font-size:0.82rem;overflow-wrap:anywhere';
+        for (const tool of data.tools) list.appendChild(el('li', '', tool.name + ' ' + JSON.stringify(tool.args)));
+        extra.appendChild(list);
+      }
+      addTurn('Retail Dost', data.reply || data.error || 'No reply', extra, true);
+      addTrace(turnNumber, message, data);
+      updateCounts();
+    }
+
+    function resetConversation() {
+      sessionId = newSession();
+      turns = 0;
+      calls = 0;
+      const logEmpty = el('p', 'empty', 'No turns yet. Choose a judge preset to start.');
+      logEmpty.id = 'log-empty';
+      log.replaceChildren(logEmpty);
+      const traceEmpty = el('p', 'empty', 'The trace appears here after the first turn.');
+      traceEmpty.id = 'trace-empty';
+      trace.replaceChildren(traceEmpty);
+      for (const b of presetButtons) b.setAttribute('aria-pressed', 'false');
+      updateCounts();
+    }
+
+    async function runPreset(preset, button) {
+      if (busy) return;
+      setBusy(true);
+      resetConversation();
+      button.setAttribute('aria-pressed', 'true');
+      try {
+        for (const line of preset.turns) await send(line);
+      } finally {
+        setBusy(false);
+      }
+      document.body.dataset.presetDone = preset.id;
+    }
+
+    function renderPresets(list) {
+      const box = document.getElementById('presets');
+      box.replaceChildren();
+      presetButtons.length = 0;
+      for (const preset of list) {
+        const button = el('button', 'preset');
+        button.type = 'button';
+        button.dataset.preset = preset.id;
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', preset.label + '. ' + preset.description + ' Plays: ' + preset.turns.join(' / '));
+        button.appendChild(el('span', 'plabel', preset.label));
+        button.appendChild(el('span', 'ptext', preset.turns.length > 1 ? preset.turns.length + ' turns: ' + preset.turns.join(' → ') : '“' + preset.turns[0] + '”'));
+        button.addEventListener('click', () => runPreset(preset, button));
+        box.appendChild(button);
+        presetButtons.push(button);
+      }
+    }
+
+    renderPresets(FALLBACK_PRESETS);
+    fetch('/api/demo-presets').then((r) => (r.ok ? r.json() : null)).then((data) => {
+      if (data && Array.isArray(data.presets) && data.presets.length) renderPresets(data.presets);
+    }).catch(() => {});
+
+    const box = document.getElementById('prompts');
+    for (const [label, text] of prompts) {
+      const button = el('button', '', label);
+      button.type = 'button';
+      button.setAttribute('aria-label', label + ': ' + text);
+      button.addEventListener('click', () => { if (!busy) send(text); });
+      box.appendChild(button);
+    }
+
+    document.getElementById('form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (busy) return;
+      const input = document.getElementById('text');
+      const value = input.value;
+      input.value = '';
+      send(value);
+    });
+    document.getElementById('reset').addEventListener('click', resetConversation);
+  </script>
+</body>
+</html>

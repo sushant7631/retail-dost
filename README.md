@@ -6,6 +6,61 @@ Nothing in the shop file is a real customer, a real price, or a real address. Do
 
 This project starts from Twilio's Node.js Conversation Relay sample, [ai-phone-agent-conversation-relay-javascript](https://github.com/twilio-samples/ai-phone-agent-conversation-relay-javascript) (commit `0ecf9a8`). There is no `twilio-samples` repository named exactly `conversation-relay`. A copy of the sample is in `vendor/twilio-conversation-relay-starter/`. See `NOTICE`.
 
+
+## Zero-spend /demo judge mode
+
+Judges can try Retail Dost without a Twilio phone number, without paid telephony minutes, and without an Anthropic API key. Open the public judge demo at [https://retail-dost-production.up.railway.app/demo](https://retail-dost-production.up.railway.app/demo), or run it locally.
+
+
+```bash
+npm run demo
+```
+
+That plays a scripted call in English, Hinglish and Hindi. One line:
+
+```bash
+npm run demo -- "sofa kitne ka hai?"
+```
+
+Or start the server and open [http://localhost:8000/demo](http://localhost:8000/demo). The page posts to `/api/simulate`.
+
+### Judge walkthrough of /demo
+
+The page shows a green **Zero-Spend Mode ($0 API / $0 Twilio)** badge and four one-click judge presets. Each preset starts a fresh simulated call:
+
+1. **English · stock & price.** "Do you have the cotton bedsheet set, queen in stock and how much is it?" Calls `get_price` and `check_stock`.
+2. **Hindi · order 1042.** "ऑर्डर 1042 का स्टेटस क्या है?" ("What is the status of order 1042?") Calls `order_status` and reads the order number back digit by digit.
+3. **Hinglish · partial order 104.** "order 104 kahan hai?" ("Where is order 104?") The partial number is refused and not guessed. No `order_status` call is made.
+4. **Out of stock → staff callback.** Four turns: the recliner is out of stock, the caller asks for a callback, gives a synthetic name and phone number, and says yes. `request_callback` runs only after that yes.
+
+Beside the transcript, the **Live Tool Trace** shows one card per caller turn: the language detected (`en`, `hi`, or `hinglish`), and every real `executeTool()` call with its JSON arguments and the result read from the shop file. A turn that makes no tool call says so, which is how the partial-order refusal is visible.
+
+**Reset conversation** clears the transcript and the trace. Buttons and the input show a visible keyboard focus ring, and the layout stacks into one column on a 375px-wide phone screen.
+
+The presets are also available as read-only JSON at `GET /api/demo-presets`.
+
+Screenshots (full page, captured with headless Chrome):
+
+- Desktop, 1280px wide, preset 4: [docs/demo-desktop.png](docs/demo-desktop.png)
+- Mobile, 375px wide, preset 2: [docs/demo-mobile.png](docs/demo-mobile.png)
+
+Checks:
+
+```bash
+node --test
+node scripts/check_demo_browser.mjs --screenshots
+```
+
+`node --test` runs 31 tests. The browser check needs Chrome.
+
+The simulator is deterministic. It calls the same `executeTool()` handlers as a phone call, against `data/store-data.json`: `check_stock`, `get_price`, `order_status`, `store_info` and `request_callback`. It reads a full order number back digit by digit, refuses a partial order number, and offers a staff callback when the product is unknown or out of stock. A callback is saved only after the caller says yes. Demo callbacks go to `data/demo-callbacks.json`, which is not committed.
+
+This mode is a text simulation. It is not a live phone call. The shop file is fictional.
+
+Live phone calls still use `POST /twiml`, `wss /ws`, and `X-Twilio-Signature` checks. See "Optional: live Twilio phone calls" below.
+
+A live Anthropic reply inside the simulator is off by default, even if `ANTHROPIC_API_KEY` is set on the server. It runs only when the operator sets `DEMO_ALLOW_LIVE_MODEL=true` and the request sets `useLiveModel` to true. Leave `DEMO_ALLOW_LIVE_MODEL` unset on a public server so visitors cannot spend your key. The demo page never asks for the live model.
+
 ## One command
 
 On a Mac or Linux computer, from this folder:
@@ -29,17 +84,46 @@ On Windows PowerShell, from this folder:
 npm install; npm start
 ```
 
-The page loads without keys. A real phone call also needs the keys in the next step, and a public address Twilio can reach (ngrok, Fly.io, or Railway).
+The page and `/demo` load without keys. A real phone call also needs the keys and hosting below.
 
-## What you need
+## Hosting: Railway Free ($0/mo)
+
+Retail Dost is hosted on Railway's Free plan at $0 a month.
+
+| What | Address |
+| --- | --- |
+| Judge demo | https://retail-dost-production.up.railway.app/demo |
+| Health check | https://retail-dost-production.up.railway.app/health |
+| Twilio voice webhook (HTTP POST) | https://retail-dost-production.up.railway.app/twiml |
+| Conversation Relay WebSocket | wss://retail-dost-production.up.railway.app/ws |
+
+The Railway service is connected to the `main` branch of this repository, so a push to `main` redeploys it. `railway.toml` sets the build and the `/health` check.
+
+Keys live only in the Railway service variables: `ANTHROPIC_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `VALIDATE_TWILIO_SIGNATURE=true`. There are no keys in this repository.
+
+Railway Free can put an idle service to sleep. The first request after a sleep can be slow, so open `/health` before a demo. Callback requests are kept on the service's disk and can be lost on a redeploy.
+
+To host your own copy:
+
+1. Create a Railway project from your fork of this repository.
+2. Add the service variables above if you want live phone calls. `/demo` works without them.
+3. Generate a public domain and open `https://your-domain/health`. You should see `"ok": true`.
+
+## Optional: live Twilio phone calls
+
+The phone path is built and deployed. Using it needs a Twilio phone number and Conversation Relay, which is not available on a Twilio trial account. For the Twilio Voice AI Hackathon, the free route is the US$25 promo code that registered entrants can request. Do not pay for a number or minutes for this demo.
+
+If that free credit arrives:
+
+### What you need
 
 1. **Node.js 18 or newer.** Check with `node -v`. If that fails, install Node from [https://nodejs.org](https://nodejs.org) (the LTS download).
 2. **A Twilio account** and a phone number that can receive calls. Sign up at [https://www.twilio.com/try-twilio](https://www.twilio.com/try-twilio).
 3. **An Anthropic API key**, from [https://console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys). This is the language service that writes the spoken answers. The shop numbers themselves come from the JSON file, not from the model's memory.
 
-You do not need Docker on your laptop unless you are putting the app on Fly.io or Railway.
+You do not need Docker on your laptop. Railway builds the app for you.
 
-## Step 1. Add your keys
+### Step 1. Add your keys (local testing only)
 
 In this folder, copy the example env file:
 
@@ -61,7 +145,7 @@ Open `.env` in a text editor. Fill in three blanks. Leave the others until you n
 
 Do not commit `.env`, and do not paste the keys into chat or into `data/store-data.json`.
 
-## Step 2. Start the server
+### Step 2. Start the server (local testing only)
 
 ```bash
 ./start.sh
@@ -71,11 +155,11 @@ You should see `Retail Dost is listening` and `Anthropic key: set`. Leave that w
 
 To stop it, click that window and press Ctrl+C.
 
-## Step 3. Let Twilio reach your computer
+### Step 3. Choose where Twilio reaches the server
 
-Twilio's cloud cannot call `localhost`. Pick one of these.
+Use the Railway address above, or ngrok for a practice call on your own computer.
 
-### A. ngrok, for a practice call on your own computer
+#### ngrok, for a practice call on your own computer
 
 1. Install ngrok from [https://ngrok.com/download](https://ngrok.com/download) and sign in (`ngrok config add-authtoken ...`, shown on the ngrok dashboard).
 2. In a **second** terminal:
@@ -89,46 +173,7 @@ ngrok http 8000
 5. Stop Retail Dost (Ctrl+C) and start it again with `./start.sh`, so it reads the new hostname.
 6. Each time ngrok restarts, the hostname may change. Update `DOMAIN` and the Twilio webhook (Step 4) when it does.
 
-### B. Fly.io, so the phone works when your laptop is closed
-
-An always-on machine is not free. Fly shows the price before you confirm. Use ngrok if you only want a practice call.
-
-1. Install the Fly command line: [https://fly.io/docs/flyctl/install/](https://fly.io/docs/flyctl/install/).
-2. `fly auth login`
-3. Open `fly.toml`. If the name `retail-dost` is taken, change `app = "retail-dost"` to something unique, such as `app = "dost-home-sushant"`.
-4. From this folder:
-
-```bash
-fly deploy
-```
-
-5. Save the keys on Fly, not in the git history:
-
-```bash
-fly secrets set ANTHROPIC_API_KEY=your-key TWILIO_ACCOUNT_SID=your-sid TWILIO_AUTH_TOKEN=your-token VALIDATE_TWILIO_SIGNATURE=true
-```
-
-6. Leave `DOMAIN` unset. The app uses the `fly.dev` hostname on each request.
-7. The webhook URL is `https://YOUR-APP-NAME.fly.dev/twiml`. Open `https://YOUR-APP-NAME.fly.dev/health` and you should see `"ok": true`.
-
-`fly.toml` sets `min_machines_running = 1` and turns auto-stop off, so a judge can dial any time.
-
-Callback requests are saved on the machine's disk. A new deploy can wipe them. To keep them, create a one-gigabyte volume and uncomment the mount at the bottom of `fly.toml`, then set `CALLBACKS_PATH=/data/callbacks.json`. Do not mount the volume over `/app/data`, or the shop catalogue will disappear.
-
-```bash
-fly volumes create dost_callbacks --region sin --size 1
-```
-
-### C. Railway
-
-1. Create a project at [https://railway.com](https://railway.com) and deploy this folder with the Dockerfile (`railway.toml` already points at it).
-2. In the service variables, set `ANTHROPIC_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `VALIDATE_TWILIO_SIGNATURE=true`. Leave `DOMAIN` blank.
-3. Railway gives you a public URL. The webhook is `https://that-url/twiml`.
-4. A free Railway project may sleep. The first call after a sleep can fail. For a judge who can call any time, use Fly with the always-on setting, or a Railway plan that stays awake.
-
-This repository is not deployed anywhere. There are no live keys in it.
-
-## Step 4. Point the Twilio number at the server
+### Step 4. Point the Twilio number at the server
 
 1. Open [console.twilio.com](https://console.twilio.com).
 2. Go to **Phone Numbers → Manage → Active numbers**.
@@ -137,14 +182,13 @@ This repository is not deployed anywhere. There are no live keys in it.
 5. Choose **Webhook**.
 6. Paste the URL:
    - ngrok: `https://1234abcd.ngrok.app/twiml`
-   - Fly: `https://YOUR-APP-NAME.fly.dev/twiml`
-   - Railway: `https://your-app.up.railway.app/twiml`
+   - Railway: `https://retail-dost-production.up.railway.app/twiml`
 7. Set the method to **HTTP POST**.
 8. Click **Save configuration**.
 
 You can open that same URL in a browser. You should see XML that mentions `ConversationRelay`, `en-AU`, and `hi-IN`.
 
-## Step 5. Call the number
+### Step 5. Call the number
 
 You should hear a short Hinglish greeting from Retail Dost. Try:
 
@@ -173,7 +217,7 @@ To change the sofa price:
 
 Do not type prices into `lib/prompt.js`. If a price is only in the prompt, the model can drift. The tools read the JSON on every question, then turn the number into words (`899` becomes "eight hundred ninety-nine Australian dollars").
 
-On Fly.io or Railway the shop file is copied into the image, so a catalogue change there needs a new deploy.
+On Railway the shop file is part of the deployed build, so a catalogue change there needs a new deploy.
 
 ## Languages, voices, and limits
 
@@ -212,7 +256,7 @@ Other limits:
 - If the model types a digit anyway, that sentence is not spoken. The caller hears a request to repeat the product or the order number.
 - A fact question (price, stock, order, hours) is not answered from the model's memory. If it does not call a tool, the caller is asked to say the product or order number again.
 - Two callbacks saved at the exact same moment can overwrite each other. That is unlikely for a single demo line.
-- Callbacks on Fly or Railway disappear on a new deploy unless you attach a disk. See the Fly volume note above.
+- Callbacks on Railway disappear on a new deploy unless you attach a disk.
 
 ## How a call moves
 
@@ -239,7 +283,7 @@ npm install
 npm test
 ```
 
-The tests read the shop JSON directly (stock, price, orders, hours, callbacks) and they open a local WebSocket that pretends to be Conversation Relay, with a stand-in model. They do not make a phone call and they do not spend API credit.
+The 31 tests read the shop JSON directly (stock, price, orders, hours, callbacks), open a local WebSocket that pretends to be Conversation Relay with a stand-in model, and check the simulated caller, the `/api/simulate` live-model spend guard and the `/demo` page. They do not make a phone call and they do not spend API credit.
 
 A real call still needs your Twilio number, a public `https` webhook, and `ANTHROPIC_API_KEY`.
 
@@ -260,7 +304,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | --- | --- |
 | `start.sh` | One command to install, if needed, and start. |
 | `index.js` | Starts the server. |
-| `lib/server.js` | The status page, `/health`, `/twiml`, and `/ws`. |
+| `lib/server.js` | The status page, `/health`, `/demo`, `/api/simulate`, `/twiml`, and `/ws`. |
 | `lib/twiml.js` | English and Hindi Conversation Relay settings. |
 | `lib/session.js` | One phone call: prompts, Anthropic tool use, and spoken replies. |
 | `lib/tools.js` | Stock, price, order, store info, and callbacks. |
@@ -271,10 +315,15 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `data/store-data.json` | The fictional catalogue, orders, and shop rules. |
 | `data/callbacks.json` | Created when someone asks for a callback. Not committed. |
 | `.env.example` | The list of keys. Copy to `.env`. |
-| `Dockerfile` | How Fly.io and Railway run the app. |
-| `fly.toml` | Fly.io, Singapore, always on. |
-| `railway.toml` | Railway, using the same Dockerfile. |
-| `test/` | Checks for the tools and a mocked phone call. |
+| `Dockerfile` | Container build for the app. |
+| `fly.toml` | Earlier Fly.io setup, kept for reference. Fly.io is not used now. |
+| `railway.toml` | Railway build and health-check settings. |
+| `lib/simulate.js` | Zero-spend simulated caller. Same shop tools, no Twilio and no paid model by default. |
+| `public/demo.html` | Browser page for the simulated caller. |
+| `scripts/demo.mjs` | `npm run demo`. |
+| `scripts/check_demo_browser.mjs` | Headless Chrome check of `/demo`, and the desktop and mobile screenshots. |
+| `docs/demo-desktop.png`, `docs/demo-mobile.png` | Screenshots of the `/demo` page. |
+| `test/` | Checks for the tools, a mocked phone call, and the simulated caller. |
 | `helpers/mock-llm.js` | Stand-in model used only by the tests. |
 | `vendor/twilio-conversation-relay-starter/` | The unchanged Twilio sample we started from. That sample still mentions OpenAI. Retail Dost itself uses Anthropic. |
 
