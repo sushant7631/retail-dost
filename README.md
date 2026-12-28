@@ -9,7 +9,7 @@ This project starts from Twilio's Node.js Conversation Relay sample, [ai-phone-a
 
 ## Zero-spend /demo judge mode
 
-Judges can try Retail Dost without a Twilio phone number, without paid telephony minutes, and without an Anthropic API key. Open the public judge demo at [https://retail-dost-production.up.railway.app/demo](https://retail-dost-production.up.railway.app/demo), or run it locally.
+Judges can try Retail Dost without a Twilio phone number, without paid telephony minutes, and without an AI model key. Open the public judge demo at [https://retail-dost-production.up.railway.app/demo](https://retail-dost-production.up.railway.app/demo), or run it locally.
 
 
 ```bash
@@ -51,7 +51,7 @@ node --test
 node scripts/check_demo_browser.mjs --screenshots
 ```
 
-`node --test` runs 31 tests. The browser check needs Chrome.
+`node --test` runs 41 tests. The browser check needs Chrome.
 
 The simulator is deterministic. It calls the same `executeTool()` handlers as a phone call, against `data/store-data.json`: `check_stock`, `get_price`, `order_status`, `store_info` and `request_callback`. It reads a full order number back digit by digit, refuses a partial order number, and offers a staff callback when the product is unknown or out of stock. A callback is saved only after the caller says yes. Demo callbacks go to `data/demo-callbacks.json`, which is not committed.
 
@@ -99,7 +99,7 @@ Retail Dost is hosted on Railway's Free plan at $0 a month.
 
 The Railway service is connected to the `main` branch of this repository, so a push to `main` redeploys it. `railway.toml` sets the build and the `/health` check.
 
-Keys live only in the Railway service variables: `ANTHROPIC_API_KEY`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `VALIDATE_TWILIO_SIGNATURE=true`. There are no keys in this repository.
+The hosted copy uses Google Gemini on the free tier for live phone calls. Its settings live only in the Railway service variables: `LLM_PROVIDER=gemini`, `GEMINI_API_KEY`, and the Twilio settings `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `VALIDATE_TWILIO_SIGNATURE=true`. There are no keys in this repository.
 
 Railway Free can put an idle service to sleep. The first request after a sleep can be slow, so open `/health` before a demo. Callback requests are kept on the service's disk and can be lost on a redeploy.
 
@@ -119,7 +119,7 @@ If that free credit arrives:
 
 1. **Node.js 18 or newer.** Check with `node -v`. If that fails, install Node from [https://nodejs.org](https://nodejs.org) (the LTS download).
 2. **A Twilio account** and a phone number that can receive calls. Sign up at [https://www.twilio.com/try-twilio](https://www.twilio.com/try-twilio).
-3. **An Anthropic API key**, from [https://console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys). This is the language service that writes the spoken answers. The shop numbers themselves come from the JSON file, not from the model's memory.
+3. **An Anthropic API key**, from [https://console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys). This is the language service that writes the spoken answers. The shop numbers themselves come from the JSON file, not from the model's memory. To use Google's free tier instead, follow "Use the free Gemini tier instead of Claude" below and leave `ANTHROPIC_API_KEY` blank.
 
 You do not need Docker on your laptop. Railway builds the app for you.
 
@@ -204,9 +204,9 @@ The assistant should read order **1042** as "one zero four two", then say it is 
 
 Watch the terminal. Each tool lookup is printed there. Saved callbacks are in `data/callbacks.json` (that file is created on the first callback, and it is not committed).
 
-## Optional: use the free Gemini tier instead of Claude
+## Use the free Gemini tier instead of Claude
 
-Claude is still the default. If you want live calls to use Google's Gemini API free tier instead:
+The hosted copy runs on Gemini. The code still uses Claude unless you choose Gemini. To use Google's Gemini API free tier in your own copy:
 
 1. Open [Google AI Studio](https://aistudio.google.com/apikey) and create an API key in a project that shows **Free tier**. Do not set up billing. If Google asks for project verification, scan the QR code with your phone.
 2. Add these two settings to `.env`, or to the Railway variables:
@@ -219,6 +219,8 @@ GEMINI_API_KEY=your-key
 3. Restart the server. The status page should say "The Gemini key is set".
 
 `lib/gemini.js` translates between the call loop and Gemini, so the five shop tools and the guard against invented numbers work the same way. The default model is `gemini-3.5-flash-lite` with low thinking. On the free tier it allows 15 requests a minute and 500 a day. `gemini-helium` allows only 5 a minute and 20 a day, which a single call can use up, because each caller turn usually takes two requests. Change models with `GEMINI_MODEL`.
+
+To stay inside the free limits, the server counts its own Gemini requests and keeps just under the per-minute limit. If Gemini is briefly overloaded it tries up to twice more. If the daily allowance is used up, it stops asking for ten minutes. If Gemini fails after a shop tool has already answered, the caller still hears that answer. Otherwise the caller hears a short, polite message that the records are unavailable.
 
 On the free tier Google may use what is sent to improve its products, and reviewers may read it. Use made-up names and numbers on these calls. The callback phone number from the shop tool is hidden before it is sent to Gemini. Check your own limits in Google AI Studio. To go back to Claude, remove `LLM_PROVIDER`.
 
@@ -281,7 +283,7 @@ Other limits:
 ```text
 Caller → Twilio Voice → Conversation Relay (listens and speaks)
                               ↕ WebSocket
-                         this server → Anthropic, and the shop JSON tools
+                         this server → Gemini (or Claude), and the shop JSON tools
 ```
 
 1. Twilio requests `POST /twiml`.
@@ -294,14 +296,14 @@ The tools are `check_stock`, `get_price`, `order_status`, `store_info`, and `req
 
 ## Run the checks
 
-No Twilio account and no Anthropic key are required for this:
+No Twilio account and no AI model key are required for this:
 
 ```bash
 npm install
 npm test
 ```
 
-The 31 tests read the shop JSON directly (stock, price, orders, hours, callbacks), open a local WebSocket that pretends to be Conversation Relay with a stand-in model, and check the simulated caller, the `/api/simulate` live-model spend guard and the `/demo` page. They do not make a phone call and they do not spend API credit.
+The 41 tests read the shop JSON directly (stock, price, orders, hours, callbacks), open a local WebSocket that pretends to be Conversation Relay with a stand-in model, and check the simulated caller, the `/api/simulate` live-model spend guard and the `/demo` page. They do not make a phone call and they do not spend API credit.
 
 The optional Gemini adapter has its own checks, which use a local stand-in server:
 
@@ -316,7 +318,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | What you notice | What to try |
 | --- | --- |
 | The phone says an application error at once | The webhook URL is wrong, the server is not running, or the signature check rejected Twilio. Open the Twilio Console debugger (Monitor → Logs → Errors). For a first test, leave `TWILIO_AUTH_TOKEN` blank, or set `VALIDATE_TWILIO_SIGNATURE=false`, and try again. |
-| The greeting plays, then it says it cannot reach the shop records | `ANTHROPIC_API_KEY` is missing or was rejected. Check the terminal. |
+| The greeting plays, then it says it cannot reach the shop records | The model key (`GEMINI_API_KEY` or `ANTHROPIC_API_KEY`) is missing or was rejected, or the free Gemini limit was reached. Check the terminal. |
 | You hear the greeting and then silence | ngrok or the host is asleep, or `DOMAIN` is still the example placeholder. |
 | English answers use the Hindi voice, or the reverse | See the language limits above. Hinglish uses the Hindi voice on purpose. |
 | A price sounds wrong | Edit `data/store-data.json`, restart, and ask again. The terminal shows the tool result. |
@@ -330,11 +332,12 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `index.js` | Starts the server. |
 | `lib/server.js` | The status page, `/health`, `/demo`, `/api/simulate`, `/twiml`, and `/ws`. |
 | `lib/twiml.js` | English and Hindi Conversation Relay settings. |
-| `lib/session.js` | One phone call: prompts, Anthropic tool use, and spoken replies. |
+| `lib/session.js` | One phone call: prompts, tool use, and spoken replies. |
 | `lib/gemini.js` | Optional Gemini free-tier model, used only with `LLM_PROVIDER=gemini`. |
 | `lib/tools.js` | Stock, price, order, store info, and callbacks. |
 | `lib/speak.js` | Turns numbers from the shop file into words. |
 | `lib/language.js` | Chooses the English or Hindi voice. |
+| `lib/hinglish.js` | Says Hinglish clock times the Hindi way and keeps the assistant's voice consistent. |
 | `lib/prompt.js` | The spoken style and the "do not invent numbers" rules. |
 | `lib/config.js` | Voice ids and the greeting. |
 | `data/store-data.json` | The fictional catalogue, orders, and shop rules. |
@@ -351,7 +354,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `checks/gemini.check.mjs` | Checks for the optional Gemini adapter against a local stand-in server. |
 | `test/` | Checks for the tools, a mocked phone call, and the simulated caller. |
 | `helpers/mock-llm.js` | Stand-in model used only by the tests. |
-| `vendor/twilio-conversation-relay-starter/` | The unchanged Twilio sample we started from. That sample still mentions OpenAI. Retail Dost itself uses Anthropic. |
+| `vendor/twilio-conversation-relay-starter/` | The unchanged Twilio sample we started from. That sample still mentions OpenAI. Retail Dost itself uses Gemini or Claude. |
 
 ## Licence
 
