@@ -204,6 +204,24 @@ The assistant should read order **1042** as "one zero four two", then say it is 
 
 Watch the terminal. Each tool lookup is printed there. Saved callbacks are in `data/callbacks.json` (that file is created on the first callback, and it is not committed).
 
+## Optional: use the free Gemini tier instead of Claude
+
+Claude is still the default. If you want live calls to use Google's Gemini API free tier instead:
+
+1. Open [Google AI Studio](https://aistudio.google.com/apikey) and create an API key in a project that shows **Free tier**. Do not set up billing. If Google asks for project verification, scan the QR code with your phone.
+2. Add these two settings to `.env`, or to the Railway variables:
+
+```bash
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=your-key
+```
+
+3. Restart the server. The status page should say "The Gemini key is set".
+
+`lib/gemini.js` translates between the call loop and Gemini, so the five shop tools and the guard against invented numbers work the same way. The default model is `gemini-3.5-flash-lite` with low thinking. On the free tier it allows 15 requests a minute and 500 a day. `gemini-helium` allows only 5 a minute and 20 a day, which a single call can use up, because each caller turn usually takes two requests. Change models with `GEMINI_MODEL`.
+
+On the free tier Google may use what is sent to improve its products, and reviewers may read it. Use made-up names and numbers on these calls. The callback phone number from the shop tool is hidden before it is sent to Gemini. Check your own limits in Google AI Studio. To go back to Claude, remove `LLM_PROVIDER`.
+
 ## Change the shop catalogue
 
 All shop facts live in **`data/store-data.json`**. Products have a price, a stock count, and an offer. Orders have a status and a delivery date. The store block has hours, the address, delivery rules, and the returns policy.
@@ -285,7 +303,13 @@ npm test
 
 The 31 tests read the shop JSON directly (stock, price, orders, hours, callbacks), open a local WebSocket that pretends to be Conversation Relay with a stand-in model, and check the simulated caller, the `/api/simulate` live-model spend guard and the `/demo` page. They do not make a phone call and they do not spend API credit.
 
-A real call still needs your Twilio number, a public `https` webhook, and `ANTHROPIC_API_KEY`.
+The optional Gemini adapter has its own checks, which use a local stand-in server:
+
+```bash
+npm run test:gemini
+```
+
+A real call still needs your Twilio number, a public `https` webhook, and `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY` with `LLM_PROVIDER=gemini`.
 
 ## If something goes wrong
 
@@ -307,6 +331,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `lib/server.js` | The status page, `/health`, `/demo`, `/api/simulate`, `/twiml`, and `/ws`. |
 | `lib/twiml.js` | English and Hindi Conversation Relay settings. |
 | `lib/session.js` | One phone call: prompts, Anthropic tool use, and spoken replies. |
+| `lib/gemini.js` | Optional Gemini free-tier model, used only with `LLM_PROVIDER=gemini`. |
 | `lib/tools.js` | Stock, price, order, store info, and callbacks. |
 | `lib/speak.js` | Turns numbers from the shop file into words. |
 | `lib/language.js` | Chooses the English or Hindi voice. |
@@ -323,6 +348,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `scripts/demo.mjs` | `npm run demo`. |
 | `scripts/check_demo_browser.mjs` | Headless Chrome check of `/demo`, and the desktop and mobile screenshots. |
 | `docs/demo-desktop.png`, `docs/demo-mobile.png` | Screenshots of the `/demo` page. |
+| `checks/gemini.check.mjs` | Checks for the optional Gemini adapter against a local stand-in server. |
 | `test/` | Checks for the tools, a mocked phone call, and the simulated caller. |
 | `helpers/mock-llm.js` | Stand-in model used only by the tests. |
 | `vendor/twilio-conversation-relay-starter/` | The unchanged Twilio sample we started from. That sample still mentions OpenAI. Retail Dost itself uses Anthropic. |

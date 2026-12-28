@@ -339,7 +339,11 @@ test('a mocked Conversation Relay call uses tools and switches language', async 
     assert.match(hours.said, /nine am/);
     assert.match(hours.said, /six pm/);
 
-    const callback = await say('Please call me back, my name is Anita', 'en');
+    // The first request asks for confirmation; the save happens after yes.
+    const confirm = await say('Please call me back, my name is Anita', 'en');
+    assert.match(confirm.said, /\?/);
+    assert.equal(fs.existsSync(callbacksPath), false);
+    const callback = await say('Yes, please call me back', 'en');
     assert.match(callback.said, /Callback saved for Anita/);
     assert.match(callback.said, /six one four one two zero zero zero one one one/);
     const saved = JSON.parse(fs.readFileSync(callbacksPath, 'utf8'));
