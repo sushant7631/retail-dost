@@ -9,6 +9,7 @@
     "start": "node index.js",
     "dev": "node --watch index.js",
     "test": "node --test",
+    "test:gemini": "node --test checks/gemini.check.mjs",
     "demo": "node scripts/demo.mjs"
   },
   "engines": {

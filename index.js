@@ -14,6 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './lib/server.js';
 import { defaultStorePath } from './lib/tools.js';
+import { geminiChosen } from './lib/gemini.js';
 
 const app = createApp();
 
@@ -34,10 +35,14 @@ if (invokedDirectly()) {
     console.log(`  Health:      http://localhost:${port}/health`);
     console.log(`  Shop file:   ${defaultStorePath()}`);
     console.log(`  Webhook:     https://${domain}/twiml`);
-    console.log(`  Anthropic key: ${process.env.ANTHROPIC_API_KEY ? 'set' : 'MISSING'}`);
+    const useGemini = geminiChosen();
+    if (useGemini) console.log(`  Gemini key:  ${process.env.GEMINI_API_KEY ? 'set' : 'MISSING'}`);
+    else console.log(`  Anthropic key: ${process.env.ANTHROPIC_API_KEY ? 'set' : 'MISSING'}`);
     console.log(`  Twilio token:${process.env.TWILIO_AUTH_TOKEN ? ' set' : ' not set'}`);
     console.log('');
-    if (!process.env.ANTHROPIC_API_KEY) {
+    if (useGemini) {
+      if (!process.env.GEMINI_API_KEY) console.log('Add GEMINI_API_KEY to the .env file, then start again, before a real phone call.');
+    } else if (!process.env.ANTHROPIC_API_KEY) {
       console.log('Add ANTHROPIC_API_KEY to the .env file, then start again, before a real phone call.');
     }
   });
