@@ -265,7 +265,7 @@ class ShopPage {
   showCallback(callback) {
     const panel = document.getElementById("callback-result");
     if (panel) {
-      panel.textContent = `Callback saved for ${callback.name} on ${callback.phone}.`;
+      panel.textContent = `Demo-only callback saved for ${callback.name} on ${callback.phone}. This is a local browser simulation: no one will call, and nothing was sent to a store.`;
     }
   }
 

@@ -220,7 +220,7 @@ class SiteActions {
   static callbackAction() {
     return {
       name: "request_callback",
-      description: "Save a staff callback after the visitor has agreed. Ask for a name and a phone number first. The shop file has no staff phone number, so do not invent one. Call website_get_shop_state in the same turn if you need the latest saved callback.",
+      description: "Save a demo-only staff callback after the visitor has agreed. It is a local browser simulation: no one will call and nothing is sent to a store. Ask for a sample name and a sample phone number first. The shop file has no staff phone number, so do not invent one. Call website_get_shop_state in the same turn if you need the latest saved callback.",
       effect: "irreversible",
       inputSchema: {
         type: "object",

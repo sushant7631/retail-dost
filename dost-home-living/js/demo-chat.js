@@ -62,18 +62,18 @@ export class DemoChat {
     if (DemoChat.wantsPaymentOrEdit(message)) {
       this.note("get_shop_state", "Checked what this page can do");
       this.lastTurn.reply = DemoChat.say(lang, {
-        en: "This page cannot take a card payment or change an order. I can look up an order when you give the full order number, or I can save a staff callback if you want a person to help.",
-        hi: "यह पेज कार्ड भुगतान नहीं ले सकता और ऑर्डर नहीं बदल सकता। पूरा ऑर्डर नंबर दें तो मैं स्थिति बता सकता हूँ, या स्टाफ कॉलबैक सहेज सकता हूँ।",
-        hinglish: "Yeh page card payment nahi le sakta aur order change nahi kar sakta. Poora order number dijiye to main status bata sakta hoon, ya staff callback save kar sakta hoon.",
+        en: "This page cannot take a card payment or change an order. I can look up an order when you give the full order number, or I can save a demo-only staff callback.",
+        hi: "यह पेज कार्ड भुगतान नहीं ले सकता और ऑर्डर नहीं बदल सकता। पूरा ऑर्डर नंबर दें तो मैं स्थिति बता सकता हूँ, या डेमो स्टाफ कॉलबैक सहेज सकता हूँ।",
+        hinglish: "Yeh page card payment nahi le sakta aur order change nahi kar sakta. Poora order number dijiye to main status bata sakta hoon, ya demo staff callback save kar sakta hoon.",
       });
       return this.lastTurn;
     }
     if (DemoChat.wantsCallback(message)) {
       this.pendingCallback = { step: "name", name: "", phone: "", reason: message };
       this.lastTurn.reply = DemoChat.say(lang, {
-        en: "I can save a staff callback. What name should we use?",
-        hi: "मैं स्टाफ कॉलबैक सहेज सकता हूँ। किस नाम से कॉल करें?",
-        hinglish: "Main staff callback save kar sakta hoon. Kis naam se call karein?",
+        en: "I can save a demo-only staff callback. No one will actually call. What sample name should I use?",
+        hi: "मैं डेमो स्टाफ कॉलबैक सहेज सकता हूँ। असल में कोई कॉल नहीं करेगा। कौन सा नमूना नाम लिखूँ?",
+        hinglish: "Main demo staff callback save kar sakta hoon. Asal mein koi call nahi karega. Kaunsa sample naam likhoon?",
       });
       return this.lastTurn;
     }
@@ -104,34 +104,34 @@ export class DemoChat {
       pending.name = message;
       pending.step = "phone";
       return DemoChat.say(lang, {
-        en: "What phone number should staff use?",
-        hi: "स्टाफ किस फ़ोन नंबर पर कॉल करे?",
-        hinglish: "Staff kis phone number par call kare?",
+        en: "What sample phone number should I use for this demo?",
+        hi: "इस डेमो के लिए कौन सा नमूना फ़ोन नंबर लिखूँ?",
+        hinglish: "Is demo ke liye kaunsa sample phone number likhoon?",
       });
     }
     if (pending.step === "phone") {
       pending.phone = message;
       pending.step = "confirm";
       return DemoChat.say(lang, {
-        en: `Save a callback for ${pending.name} on ${pending.phone}? Confirm below, or reply yes or no.`,
-        hi: `${pending.name} के लिए ${pending.phone} पर कॉलबैक सहेजें? नीचे पुष्टि करें, या हाँ / नहीं लिखें।`,
-        hinglish: `${pending.name} ke liye ${pending.phone} par callback save karein? Neeche confirm kijiye, ya yes / no likhiye.`,
+        en: `Save a demo-only callback for ${pending.name} on ${pending.phone}? It stays in this browser page only. Confirm below, or reply yes or no.`,
+        hi: `${pending.name} के लिए ${pending.phone} पर डेमो कॉलबैक सहेजें? यह सिर्फ़ इसी ब्राउज़र पेज में रहेगा। नीचे पुष्टि करें, या हाँ / नहीं लिखें।`,
+        hinglish: `${pending.name} ke liye ${pending.phone} par demo callback save karein? Yeh sirf isi browser page mein rahega. Neeche confirm kijiye, ya yes / no likhiye.`,
       });
     }
     if (DemoChat.isNo(message)) {
       this.pendingCallback = null;
       return DemoChat.say(lang, {
-        en: "The callback was not saved.",
-        hi: "कॉलबैक सहेजा नहीं गया।",
-        hinglish: "Callback save nahi hua.",
+        en: "The demo callback was not saved.",
+        hi: "डेमो कॉलबैक सहेजा नहीं गया।",
+        hinglish: "Demo callback save nahi hua.",
       });
     }
     if (!DemoChat.isYes(message)) {
       this.lastTurn.confirm = true;
       return DemoChat.say(lang, {
-        en: `Please confirm to save the callback for ${pending.name} on ${pending.phone}, or cancel.`,
-        hi: `कॉलबैक सहेजने के लिए पुष्टि करें, रद्द करने के लिए नहीं चुनें।`,
-        hinglish: "Callback save karne ke liye confirm kijiye, cancel ke liye no.",
+        en: `Please confirm to save the demo-only callback for ${pending.name} on ${pending.phone}, or cancel.`,
+        hi: `डेमो कॉलबैक सहेजने के लिए पुष्टि करें, रद्द करने के लिए नहीं चुनें।`,
+        hinglish: "Demo callback save karne ke liye confirm kijiye, cancel ke liye no.",
       });
     }
     const saved = this.shop.saveCallback({
@@ -143,11 +143,11 @@ export class DemoChat {
     if (!saved.ok) {
       return saved.reason;
     }
-    this.note("request_callback", `Saved callback for ${saved.callback.name}`);
+    this.note("request_callback", `Saved demo-only callback for ${saved.callback.name} in this browser page`);
     return DemoChat.say(lang, {
-      en: `I saved a callback request for ${saved.callback.name}. A staff member will call ${saved.callback.phone}. This page cannot promise a clock time.`,
-      hi: `${saved.callback.name} के लिए कॉलबैक सहेज लिया है। स्टाफ ${saved.callback.phone} पर कॉल करेगा। यह पेज समय नहीं बता सकता।`,
-      hinglish: `${saved.callback.name} ke liye callback save ho gaya. Staff ${saved.callback.phone} par call karega. Yeh page time nahi bata sakta.`,
+      en: `I saved a demo-only callback for ${saved.callback.name} on ${saved.callback.phone}. This is a local browser simulation: no one will call, and nothing was sent to a store.`,
+      hi: `${saved.callback.name} के लिए ${saved.callback.phone} पर डेमो कॉलबैक सहेज लिया है। यह सिर्फ़ ब्राउज़र में एक डेमो है: कोई कॉल नहीं करेगा, और किसी दुकान को कुछ नहीं भेजा गया।`,
+      hinglish: `${saved.callback.name} ke liye ${saved.callback.phone} par demo callback save ho gaya. Yeh sirf browser mein ek demo hai: koi call nahi karega, aur kisi store ko kuch nahi bheja gaya.`,
     });
   }
 
@@ -174,9 +174,9 @@ export class DemoChat {
     }
     if (!result.ok) {
       return DemoChat.say(lang, {
-        en: `${result.reason} I can save a staff callback if you want.`,
-        hi: "उस नंबर का कोई ऑर्डर नहीं मिला। चाहें तो स्टाफ कॉलबैक सहेज सकता हूँ।",
-        hinglish: "Us number ka koi order nahi mila. Chahein to staff callback save kar sakta hoon.",
+        en: `${result.reason} I can save a demo-only staff callback if you want.`,
+        hi: "उस नंबर का कोई ऑर्डर नहीं मिला। चाहें तो डेमो स्टाफ कॉलबैक सहेज सकता हूँ।",
+        hinglish: "Us number ka koi order nahi mila. Chahein to demo staff callback save kar sakta hoon.",
       });
     }
     const order = result.order;
@@ -254,9 +254,9 @@ export class DemoChat {
     this.note("find_product", found.ok ? `Matched ${found.matches.length} product${found.matches.length === 1 ? "" : "s"}` : found.reason);
     if (!found.ok) {
       return DemoChat.say(lang, {
-        en: "I could not match that to a product in the shop file. Please name the product, or ask for a staff callback.",
-        hi: "दुकान की फ़ाइल में यह उत्पाद नहीं मिला। कृपया उत्पाद का नाम लिखें, या स्टाफ कॉलबैक माँगें।",
-        hinglish: "Shop file mein yeh product nahi mila. Product ka naam likhiye, ya staff callback maangiye.",
+        en: "I could not match that to a product in the fictional sample catalogue. Please name the product, or ask for a demo-only staff callback.",
+        hi: "काल्पनिक नमूना कैटलॉग में यह उत्पाद नहीं मिला। कृपया उत्पाद का नाम लिखें, या डेमो स्टाफ कॉलबैक माँगें।",
+        hinglish: "Fictional sample catalogue mein yeh product nahi mila. Product ka naam likhiye, ya demo staff callback maangiye.",
       });
     }
     if (found.matches.length > 1) {
