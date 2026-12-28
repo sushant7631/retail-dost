@@ -195,3 +195,76 @@ test('the status page names the chosen model', async () => {
     }
   }
 });
+
+test('after the daily allowance runs out, Gemini is not asked again for a while', async () => {
+  const g = await fakeGemini(() => ({ http: 429, body: { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded for requests per day' } } }));
+  try {
+    const phone = phoneCall(g.client);
+    assert.match((await phone.ask('Hello')).text, /cannot reach the shop records/);
+    assert.match((await phone.ask('Hello again')).text, /cannot reach the shop records/);
+    assert.equal(g.requests.length, 1);
+  } finally { g.close(); }
+});
+
+test('a long retry delay is not waited out on a live call', async () => {
+  const g = await fakeGemini(() => ({ http: 429, body: { error: { message: 'Rate limit per minute. Please retry in 40s.' } } }));
+  try {
+    assert.match((await phoneCall(g.client).ask('Hello')).text, /cannot reach the shop records/);
+    assert.equal(g.requests.length, 1);
+  } finally { g.close(); }
+});
+
+test('the per-minute limit is respected before sending', async () => {
+  const client = createGeminiClient({ apiKey: 'fake-key', endpoint: 'http://127.0.0.1:9/x', maxPerMinute: 1, maxWaitMs: 10 });
+  const request = { system: 'x', messages: [{ role: 'user', content: 'Hi' }], tools: [] };
+  await assert.rejects(client.messages.create(request));
+  await assert.rejects(client.messages.create(request), /per-minute free limit/);
+});
+
+test('if Gemini fails after a shop lookup, the caller still hears that answer', async () => {
+  const g = await fakeGemini((body, n) => n === 1
+    ? call(['get_price', { query: 'ceiling fan' }])
+    : { http: 429, body: { error: { code: 'quota_exceeded', message: 'daily quota' } } });
+  try {
+    const reply = await phoneCall(g.client).ask('How much is the ceiling fan?');
+    assert.match(reply.text, /two hundred nineteen/);
+  } finally { g.close(); }
+});
+
+test('Hinglish Gemini replies use Hindi clock times and one voice', async () => {
+  const g = await fakeGemini((body, n) => n === 1
+    ? call(['store_info', { topic: 'hours' }])
+    : say('Dukaan Sunday subah ten am se dopahar four pm tak khuli rehti hai. Kya main aur madad kar sakti hoon?'));
+  try {
+    const reply = await phoneCall(g.client).ask('Dukaan kab khulti hai?', 'hi');
+    assert.match(reply.text, /subah das baje se shaam chaar baje/);
+    assert.match(reply.text, /sakta hoon/);
+  } finally { g.close(); }
+});
+
+test('a high-demand 503 is retried even when a long wait is suggested', async () => {
+  const g = await fakeGemini((body, n) => n < 3
+    ? { http: 503, body: { error: { message: 'high demand. Please retry in 30s.' } } }
+    : say('Hello.'));
+  try {
+    assert.equal((await phoneCall(g.client).ask('Hello')).text, 'Hello.');
+    assert.equal(g.requests.length, 3);
+  } finally { g.close(); }
+});
+
+test('leaked model reasoning is never spoken', async () => {
+  const g = await fakeGemini(() => say('The user wants a callback. Callback rule: do not call request_callback. Kya main save kar doon?'));
+  try {
+    const reply = await phoneCall(g.client).ask('Mujhe callback chahiye', 'hi');
+    assert.doesNotMatch(reply.text, /request_callback|user/i);
+    assert.match(reply.text, /callback save kar doon\?/);
+  } finally { g.close(); }
+});
+
+test('a Hinglish reply to an English caller is asked again in English', async () => {
+  const g = await fakeGemini((body, n) => say(n === 1 ? 'Haan, main yahan hoon.' : 'Yes, I am here.'));
+  try {
+    assert.equal((await phoneCall(g.client).ask('Hello there')).text, 'Yes, I am here.');
+    assert.equal(g.requests.length, 2);
+  } finally { g.close(); }
+});

@@ -251,9 +251,22 @@ export async function runBrowserCheck({ screenshots = false, docsDir = path.join
     browserWs.close();
     return { skipped: false, checks, shots, port, results };
   } finally {
-    chrome.kill('SIGKILL');
+    // Wait until Chrome has really exited before deleting its folder.
+    // Deleting too early sometimes failed with ENOTEMPTY.
+    if (chrome.exitCode === null && chrome.signalCode === null) {
+      const exited = new Promise((resolve) => chrome.once('exit', resolve));
+      chrome.kill('SIGKILL');
+      await Promise.race([exited, sleep(5000)]);
+    }
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
-    fs.rmSync(profile, { recursive: true, force: true });
+    // Chrome's helper processes can write for a moment longer, so retry.
+    // A leftover temp folder should never fail the check itself.
+    try {
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    } catch (error) {
+      console.warn('Could not remove the temporary Chrome folder: ' + error.message);
+    }
   }
 }
 
