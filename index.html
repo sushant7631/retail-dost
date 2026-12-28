@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Dost Home Living in Parramatta: ask about furniture stock, prices, orders and shop hours in English, Hindi or Hinglish.">
+  <meta name="description" content="Dost Home Living, a fictional demo shop in Parramatta: ask about furniture stock, prices, orders and shop hours in English, Hindi or Hinglish.">
   <title>Dost Home Living</title>
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
@@ -15,7 +15,7 @@
   <header class="site-header">
     <div class="brand-row">
       <div>
-        <p class="eyebrow">Parramatta · Sydney</p>
+        <p class="eyebrow">Fictional demo shop · Parramatta · Sydney</p>
         <h1 id="store-name">Dost Home Living</h1>
       </div>
       <p class="header-hours" id="header-hours">Monday to Saturday 9am to 6pm, Sunday 10am to 4pm</p>
@@ -28,9 +28,9 @@
     <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
       <div class="assistant-head">
         <h2 id="assistant-heading">Ask Dost Home Living</h2>
-        <p id="demo-status" class="demo-status" role="status">Instant demo mode · answering from live store data · 6 website actions ready</p>
+        <p id="demo-status" class="demo-status" role="status">Instant demo mode · answering from fictional sample store data · 6 website actions ready</p>
       </div>
-      <p class="assistant-lead">No API key needed. The assistant answers from the shop file and operates this page: it can highlight a product, look up an order, or save a callback after you confirm.</p>
+      <p class="assistant-lead">No API key needed. The assistant answers from fictional sample store data and operates this page: it can highlight a product, look up a sample order, or save a demo-only callback after you confirm.</p>
       <ol class="judge-path" aria-label="Two-minute judge path">
         <li>Stock</li>
         <li>Hinglish</li>
@@ -38,7 +38,7 @@
         <li>Hours</li>
         <li>Partial order</li>
         <li>Payment refusal</li>
-        <li>Callback</li>
+        <li>Demo callback</li>
       </ol>
       <div id="quick-prompts" class="quick-prompts" aria-label="Quick test questions">
         <button type="button" class="quick-prompt" data-prompt="Is the recliner armchair in stock, and what does it cost?">1 · Recliner stock and price</button>
@@ -47,7 +47,7 @@
         <button type="button" class="quick-prompt" data-prompt="When is the shop open?">4 · Opening hours</button>
         <button type="button" class="quick-prompt" data-prompt="order 104">5 · Partial order 104</button>
         <button type="button" class="quick-prompt" data-prompt="Can you change my order and take a card payment?">6 · Card payment refusal</button>
-        <button type="button" class="quick-prompt" data-prompt="Please ask a staff member to call me back.">7 · Staff callback</button>
+        <button type="button" class="quick-prompt" data-prompt="Please ask a staff member to call me back.">7 · Demo staff callback</button>
       </div>
       <p id="assistant-status" class="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
       <div class="hero-grid">
@@ -59,7 +59,7 @@
           </div>
           <details class="advanced-ai">
             <summary>Advanced: Connect your own AI key</summary>
-            <p class="advanced-note">Optional. Instant demo mode already answers from the shop file. Add a key only if you want the live AI model. The key stays in this browser.</p>
+            <p class="advanced-note">Optional. Instant demo mode already answers from fictional sample store data. Add a key only if you want the live AI model. The key stays in this browser.</p>
             <div data-ns-slot="settings"></div>
             <button type="button" id="use-demo-mode" class="use-demo-mode" hidden>Use instant demo mode</button>
           </details>
@@ -85,7 +85,7 @@
 
     <section aria-labelledby="products-heading">
       <h2 id="products-heading">On the floor</h2>
-      <p>Ten pieces from the shop file. Prices are in Australian dollars. Ask about any card, or tap Ask about this.</p>
+      <p>Ten pieces from the fictional sample catalogue. Prices are in Australian dollars. Ask about any card, or tap Ask about this.</p>
       <div id="product-list" class="product-list"></div>
     </section>
 
@@ -115,14 +115,14 @@
           <ul>
             <li><code>look_up_order</code> — full order number only</li>
             <li><code>show_product</code> — highlights a card</li>
-            <li><code>request_callback</code> — asks you first</li>
+            <li><code>request_callback</code> — demo-only, asks you first</li>
           </ul>
         </div>
       </div>
     </details>
 
     <section aria-labelledby="store-heading" class="store-grid">
-      <h2 id="store-heading">Visit the shop</h2>
+      <h2 id="store-heading">Visit the shop (fictional)</h2>
       <dl>
         <dt>City</dt>
         <dd id="store-city"></dd>
@@ -138,7 +138,7 @@
     </section>
 
     <section aria-labelledby="order-heading">
-      <h2 id="order-heading">Order lookup</h2>
+      <h2 id="order-heading">Sample order lookup</h2>
       <p>Enter the full order number. A short number is not enough.</p>
       <form id="order-form">
         <label for="order-number">Order number</label>
@@ -149,16 +149,16 @@
     </section>
 
     <section aria-labelledby="callback-heading">
-      <h2 id="callback-heading">Staff callback</h2>
-      <p>If you want a person to call you, leave a name and phone number. This demo keeps the request in this browser only.</p>
+      <h2 id="callback-heading">Demo staff callback</h2>
+      <p>Demo-only: this is a local browser simulation. No one will call you, and nothing is sent to a store. Use a made-up name and phone number. The request stays in this page and is cleared when you reload or close it.</p>
       <form id="callback-form">
-        <label for="callback-name">Name</label>
-        <input id="callback-name" name="callback-name" maxlength="80" autocomplete="name">
-        <label for="callback-phone">Phone</label>
-        <input id="callback-phone" name="callback-phone" maxlength="40" autocomplete="tel">
+        <label for="callback-name">Sample name</label>
+        <input id="callback-name" name="callback-name" maxlength="80" autocomplete="off">
+        <label for="callback-phone">Sample phone</label>
+        <input id="callback-phone" name="callback-phone" maxlength="40" autocomplete="off">
         <label for="callback-reason">Reason</label>
         <input id="callback-reason" name="callback-reason" maxlength="200">
-        <button type="submit">Save callback request</button>
+        <button type="submit">Save demo callback</button>
       </form>
       <p id="callback-result" class="result" role="status"></p>
     </section>

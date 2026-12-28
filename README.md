@@ -1,48 +1,77 @@
 # Dost Home Living
 
-A public shop page for **Dost Home Living**, a fictional furniture and home-goods store in Parramatta, Sydney. It is an entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
+**Live site:** [https://sushant7631.github.io/retail-dost/](https://sushant7631.github.io/retail-dost/)
 
-The idea comes from [Retail Dost](https://github.com/sushant7631/retail-dost), a phone assistant for the same shop. This project is a website. It does not change that repository.
+An Open Agentic Web shop page that people and AI agents can ask about stock, prices, orders and delivery, in English, Hindi or Hinglish. It runs as static files in the browser, with no backend server.
 
-Every price, stock count, order status and store fact is in [`data/store-data.json`](data/store-data.json). The page, the assistant and the no-key demo all read that file. Nothing in it is a real customer, a real price or a real address.
+Dost Home Living is a **fictional** furniture and home-goods store in Parramatta, Sydney. Every product, price, order and address is sample data. This is an entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/).
 
-## One command
+## Try it
 
-You need Node.js 22 or newer.
+No API key, account or sign-up is needed.
 
-```bash
-./start.sh
+1. Open the [live site](https://sushant7631.github.io/retail-dost/).
+2. Under **Ask Dost Home Living**, click the numbered prompts:
+   1. Recliner stock and price (English)
+   2. `sofa kitne ka hai?` (Hinglish: "How much is the sofa?")
+   3. `ऑर्डर 1042 का स्टेटस क्या है?` (Hindi: "What is the status of order 1042?")
+   4. Opening hours
+   5. Partial order 104, which is refused
+   6. Card payment refusal
+   7. Demo staff callback, which asks you to confirm before saving
+3. Watch the action badges under each reply and the **Live website actions** rail.
+4. Open **Open Agentic Web · discovery and capabilities** to see the public agent files and what other agent sites may call.
+
+## Results
+
+| Check | Result |
+| --- | --- |
+| Official Open Agentic Web conformance checker on the live site | 27/27 PASS with `--scripted-only` (the real-model check was skipped) |
+| Shop tests (`tests/shop.test.mjs`) | 20/20 PASS |
+| Hosting | Free GitHub Pages, $0 |
+
+## How it works
+
+```text
+Visitor (English, Hindi, Hinglish)
+  |
+  v
+On-page chat
+  |-- Instant demo mode (default): scripted reader of the shop file, no key
+  '-- Optional own key (BYOK): browser runtime -> dost_assistant -> shop_desk
+  |
+  v
+6 website actions (site-actions.js)
+  |
+  v
+data/store-data.json
+
+Other agent site -> agent-manifest.json -> bridge/action-bridge.html -> 3 public reads only
 ```
 
-Then open [http://127.0.0.1:8080/](http://127.0.0.1:8080/).
+Every price, stock count, order status and store fact is in [`data/store-data.json`](data/store-data.json). The page, the demo mode and the agent network all read that file.
 
-The server is the challenge skill's `scripts/serve_site.mjs`. It sends `Access-Control-Allow-Origin: *` on the public agent files, so another agent site can read them. `python3 -m http.server` can show the page, but it does not send that header.
+## Cost and AI keys
 
-On Windows, from this folder:
+- The site is hosted for free on GitHub Pages. There are no API keys in this repository.
+- **Instant demo mode** is the default. It is a scripted reader of the shop file that runs the same website actions as the agent network. It is not a language model.
+- **The live AI model is optional (BYOK).** Open **Advanced: Connect your own AI key**, paste a key and select **Save and start**. The same chat then runs the live two-agent network through the browser runtime. The default provider is hosted [Otari](https://otari.ai) with `alibaba/qwen3.8-flash`, and you can pick another provider. Some providers may bill you.
+- With a key, your messages and the shop facts the assistant reads go to the provider you chose. The key stays in this browser. On `127.0.0.1` the runtime also keeps the key in a cookie that other local pages can read, so use a key with a low spending limit. Afterwards, select **Use instant demo mode** and close the tab.
 
-```powershell
-node scripts/serve_site.mjs . --port 8080
-```
+## Safety rules
 
-## What the page does
-
-- Shows the products, with English and Hindi names, price, stock, offer and a shop illustration.
-- Shows the address, hours, delivery and returns from the shop file.
-- Looks up one order when you type the full order number.
-- Saves a staff callback in this browser. The shop file has no staff phone number, so the page does not invent one.
-- Opens with the chat on the first screen. Instant demo mode answers at once from the shop file, in English, Hindi or Hinglish. No API key is needed.
-- Offers a two-minute judge path: recliner stock, Hinglish sofa price, Hindi order 1042, opening hours, partial order 104, card-payment refusal, and staff callback.
-- Shows which website actions ran, highlights the matching product card, and asks you to confirm a callback in the chat.
-- Keeps **Open Agentic Web** collapsed, with the public files, the actions other agent sites may call, and the actions that stay on this page.
-- Keeps **Advanced: Connect your own AI key** optional. Paste a key, select **Save and start**, and the same chat switches to the live AI model through the browser runtime. The default provider is hosted [Otari](https://otari.ai) with `alibaba/qwen3.8-flash`. You can pick another provider in that panel. **Use instant demo mode** clears the key.
-
-The assistant replies in the visitor's language: English, Hindi in Devanagari, or Hinglish in Roman letters. Instant demo mode looks up facts in the shop file and runs the same page operations the live assistant uses: find a product, show it on the page, look up an order, read store facts, and save a callback after you confirm. With a key, the live assistant looks up facts with site actions. For an order, it asks for the full number and does not guess a nearby one. This page cannot take a card payment or change an order. When it is unsure, it offers a staff callback. Demo mode asks you to confirm a callback in the chat. With a key, the browser asks you to confirm before a callback is saved.
-
-With a key, your messages and the shop facts the assistant reads go to the provider you chose. The key stays in this browser. On `127.0.0.1` the runtime also keeps the key in a cookie that other local pages can read, so use a key with a low spending limit. Afterwards, select **Use instant demo mode** and close the tab.
+- Facts come from the shop file. The assistant is told not to invent a price, stock level or order status.
+- Order lookup needs the full order number. A partial number is refused.
+- The page cannot take a card payment or change an order. It offers a staff callback instead.
+- A callback is saved only after the visitor confirms. In demo mode the confirmation is in the chat; with a key, the browser asks. A saved callback stays in the browser and is not sent to anyone.
 
 ## Agent network
 
-The published network is `dost_home_living`. Its URL is the folder that holds `agent-manifest.json`, then that name, for example `https://your-site.example/dost_home_living`.
+The published network is `dost_home_living`. Its URL is the folder that holds `agent-manifest.json`, followed by that name:
+
+```text
+https://sushant7631.github.io/retail-dost/dost_home_living
+```
 
 Two agents:
 
@@ -51,18 +80,52 @@ Two agents:
 
 Site actions:
 
-| Action | Effect | What it does |
-| --- | --- | --- |
-| `get_shop_state` | read | Products and store facts. It does not list every order. |
-| `find_product` | read | Price, stock and offer for a product name or id. |
-| `look_up_order` | write | One order, only when the full number matches. |
-| `get_store_info` | read | Hours, address, delivery or returns. |
-| `show_product` | write | Highlights a product card on the page. |
-| `request_callback` | irreversible | Saves a callback after the visitor confirms. |
+| Action | Effect | Other agent sites | What it does |
+| --- | --- | --- | --- |
+| `get_shop_state` | read | Public | Products and store facts. It does not list every order. |
+| `find_product` | read | Public | Price, stock and offer for a product name or id. |
+| `get_store_info` | read | Public | Hours, address, delivery or returns. |
+| `look_up_order` | write | This page only | One order, only when the full number matches. |
+| `show_product` | write | This page only | Highlights a product card on the page. |
+| `request_callback` | irreversible | This page only | Saves a callback after the visitor confirms. |
 
-Other agent sites can call this network. They get the public catalogue and store reads from `bridge/bridge-actions.js`. Order lookup and callbacks stay on this page. Those public reads are shared with any site, because they show only what this page already shows.
+Other agent sites reach the three public reads through [`bridge/bridge-actions.js`](bridge/bridge-actions.js). Those reads are shared with any site because they show only what this page already shows. This site does not call other agent sites.
 
-This site does not call other agent sites.
+## Run it locally
+
+You need Node.js 22 or newer. From this folder:
+
+```bash
+./start.sh
+```
+
+Then open [http://127.0.0.1:8080/](http://127.0.0.1:8080/). On Windows, run `node scripts/serve_site.mjs . --port 8080`.
+
+The server is the challenge skill's `scripts/serve_site.mjs`. It sends `Access-Control-Allow-Origin: *` on the public agent files, so another agent site can read them. `python3 -m http.server` can show the page, but it does not send that header.
+
+## Tests and conformance
+
+Run the shop tests and check that the generated agent files are current:
+
+```bash
+node --test "tests/*.test.mjs" && node scripts/build_network.mjs dost_home_living.hocon --manifest agent-manifest.json --check
+```
+
+To run the official conformance check against the live site, clone [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) and run this from that clone:
+
+```bash
+node conformance/check_site.mjs https://sushant7631.github.io/retail-dost/ --scripted-only
+```
+
+`--scripted-only` uses the checker's scripted stand-in model. Add `--chrome <path>` if it cannot find Chrome. To check a local copy instead, start the site and run `node conformance/check_site.mjs http://127.0.0.1:8080/ --local-site --scripted-only`. A local run warns about HTTPS.
+
+## Where to read the code
+
+- [`dost_home_living.hocon`](dost_home_living.hocon): the two agents and their rules.
+- [`site-actions.js`](site-actions.js): the six website actions.
+- [`bridge/bridge-actions.js`](bridge/bridge-actions.js): what other agent sites may call.
+- [`agent-manifest.json`](agent-manifest.json): the public description other agents read.
+- [`data/store-data.json`](data/store-data.json): the fictional shop data.
 
 ## Public files
 
@@ -97,21 +160,20 @@ Do not edit `dost_home_living.network.json`, `agent-mcp.json`, `.well-known/` or
 
 `runtime/` is the browser runtime from the [agentify-website skill](https://github.com/cognizant-ai-labs/agentic-web/tree/main/skills/agentify-website/runtime), copied unchanged. It is nsdeploy's runtime with the skill's edits. Its licence is Apache 2.0, in `runtime/LICENSE.txt`. The rest of this project is MIT, in `LICENSE`.
 
-## Tests
-
-```bash
-node --test "tests/*.test.mjs"
-node scripts/build_network.mjs dost_home_living.hocon --manifest agent-manifest.json --check
-```
-
-To run the official conformance check, clone [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) and, with this site already running:
-
-```bash
-node conformance/check_site.mjs http://127.0.0.1:8080/ --local-site
-```
-
 ## Hosting
 
-Upload this folder to any static HTTPS host. Set the CORS header on the public files listed above. Then open the site URL. The owner deploys it; this repository does not publish itself.
+The live site is published on GitHub Pages from the [`gh-pages`](https://github.com/sushant7631/retail-dost/tree/gh-pages) branch. The source is in the [`dost-home-living`](https://github.com/sushant7631/retail-dost/tree/dost-home-living-web/dost-home-living) folder of the `dost-home-living-web` branch.
 
-There are no API keys in this repository.
+To host a copy elsewhere, upload this folder to any static HTTPS host and set the CORS header on the public files listed above.
+
+## Limitations
+
+- Demo mode is scripted and covers the shop's common questions, not open-ended conversation.
+- The conformance result above does not include a real-model request.
+- The data is a fixed sample file, not a live inventory or order feed.
+- Hindi replies still show some product names and order status words in English.
+- Callbacks are for demonstration and are not sent anywhere.
+
+## Origin
+
+The idea comes from Retail Dost, a phone assistant for the same fictional shop, which lives on the default branch of this repository. Dost Home Living is a separate website project on its own branch.

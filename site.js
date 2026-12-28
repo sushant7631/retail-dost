@@ -17,22 +17,22 @@ export class AssistantMount {
   /**
    * The first chat message in instant demo mode: no API key is needed.
    */
-  static DEMO_GREETING = "Namaste. Ask about stock, price, an order, or the shop in English, Hindi or Hinglish. Instant demo mode answers from the shop file. No API key is needed.";
+  static DEMO_GREETING = "Namaste. Ask about stock, price, an order, or the shop in English, Hindi or Hinglish. Instant demo mode answers from fictional sample store data. No API key is needed.";
 
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I can check stock, prices, orders and shop information in English or Hindi. I can also save a staff callback after you confirm.";
+  static GREETING = "I can check stock, prices, orders and shop information from fictional sample store data in English or Hindi. I can also save a demo-only staff callback after you confirm.";
 
   /**
    * Status line for the default no-key visit.
    */
-  static DEMO_STATUS = "Instant demo mode · answering from live store data · 6 website actions ready";
+  static DEMO_STATUS = "Instant demo mode · answering from fictional sample store data · 6 website actions ready";
 
   /**
    * Status line after a visitor connects their own key.
    */
-  static LIVE_STATUS = "Live AI mode · using your API key · 6 website actions ready";
+  static LIVE_STATUS = "Live AI mode · using your API key · fictional sample store data · 6 website actions ready";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -41,9 +41,9 @@ export class AssistantMount {
    */
   static DIALOGS = {
     "request_callback": {
-      title: "Save this callback request?",
-      sentence: "We will keep this name and phone number in this browser so staff can call you back.",
-      confirm: "Save the callback",
+      title: "Save this demo-only callback?",
+      sentence: "This is a local browser simulation. No one will call you, and nothing is sent to a store. The saved request stays in this page until you reload or close it. Your AI provider can still see this chat.",
+      confirm: "Save the demo callback",
       decline: "Don't save it",
     },
   };
@@ -219,7 +219,7 @@ export class AssistantMount {
       const yes = document.createElement("button");
       yes.type = "button";
       yes.className = "confirm-yes";
-      yes.textContent = "Save the callback";
+      yes.textContent = "Save the demo callback";
       yes.addEventListener("click", () => AssistantMount.replyInDemoChat("yes"));
       const no = document.createElement("button");
       no.type = "button";
