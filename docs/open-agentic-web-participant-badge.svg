@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" role="img" aria-label="Open Agentic Web Challenge participant">
+  <circle cx="160" cy="160" r="154" fill="#07122e" stroke="#aebfff" stroke-width="4"/>
+  <circle cx="160" cy="160" r="140" fill="none" stroke="#aebfff" stroke-width="1.5"/>
+  <text x="160" y="88" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff">WWAW</text>
+  <text x="160" y="138" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="800" fill="#ffffff">PARTICIPANT</text>
+  <text x="160" y="168" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#aebfff">OPEN AGENTIC WEB CHALLENGE</text>
+  <text x="160" y="194" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#ffffff">NOV 12 - JAN 11</text>
+  <text x="160" y="238" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#aebfff">worldwideagenticweb.org</text>
+</svg>
