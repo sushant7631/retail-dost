@@ -1,5 +1,9 @@
 # Retail Dost
 
+<img src="docs/open-agentic-web-participant-badge.svg" width="160" alt="Open Agentic Web Challenge participant">
+
+**Open Agentic Web Challenge participant** - https://cognizant-agenticweb.devpost.com/
+
 Retail Dost answers the phone for **Dost Home Living**, a fictional furniture and home-goods shop in Parramatta, Sydney. A caller can speak **Hindi, English, or Hinglish** (Hindi and English mixed in one sentence). The assistant checks a shop file for stock, prices, and orders, and it can save a request for a staff member to call back.
 
 Nothing in the shop file is a real customer, a real price, or a real address. Do not replace it with real customer data for a demo.
