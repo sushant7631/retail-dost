@@ -32,7 +32,8 @@ const mock = http.createServer((req, res) => {
 
 await new Promise((resolve) => mock.listen(0, '127.0.0.1', resolve));
 const port = mock.address().port;
-process.env.LANGFUSE_BASE_URL = `http://127.0.0.1:${port}`;
+process.env.LANGFUSE_HOST = `http://127.0.0.1:${port}`;
+delete process.env.LANGFUSE_BASE_URL;
 
 try {
   const started = await startTracingIfConfigured();
@@ -52,6 +53,12 @@ try {
   await handle(JSON.stringify({
     type: 'prompt',
     voicePrompt: 'How much is the pressure cooker?',
+    lang: 'en',
+    last: true,
+  }));
+  await handle(JSON.stringify({
+    type: 'prompt',
+    voicePrompt: 'sofa ka stock kya hai?',
     lang: 'en',
     last: true,
   }));

@@ -25,7 +25,8 @@ test('licence, env template, and starter notice are in place', () => {
   }
   assert.match(example, /^LANGFUSE_PUBLIC_KEY=pk-lf-your-public-key$/m);
   assert.match(example, /^LANGFUSE_SECRET_KEY=sk-lf-your-secret-key$/m);
-  assert.match(example, /^LANGFUSE_BASE_URL=https:\/\/cloud\.langfuse\.com$/m);
+  assert.match(example, /^LANGFUSE_HOST=https:\/\/cloud\.langfuse\.com$/m);
+  assert.match(example, /^# LANGFUSE_BASE_URL=https:\/\/cloud\.langfuse\.com$/m);
   assert.equal(fs.existsSync(path.join(root, '.env')), false);
 
   const starter = read('vendor/twilio-conversation-relay-starter/index.js');
@@ -47,6 +48,10 @@ test('deploy files exist and do not contain secrets', () => {
   assert.match(readme, /Open Agentic Web Challenge participant/);
   assert.match(readme, /LANGFUSE_PUBLIC_KEY/);
   assert.match(readme, /LANGFUSE_SECRET_KEY/);
+  assert.match(readme, /LANGFUSE_HOST/);
   assert.match(readme, /LANGFUSE_BASE_URL/);
-  assert.equal(readme.includes('live tracing is enabled'), false);
+  assert.match(readme, /hindi_reply_match/);
+  assert.match(readme, /reply_grounded/);
+  assert.match(readme, /LANGFUSE_DASHBOARD_SCREENSHOT/);
+  assert.match(readme, /Retail Dost/);
 });
