@@ -52,6 +52,8 @@ test('deploy files exist and do not contain secrets', () => {
   assert.match(readme, /LANGFUSE_BASE_URL/);
   assert.match(readme, /hindi_reply_match/);
   assert.match(readme, /reply_grounded/);
-  assert.match(readme, /LANGFUSE_DASHBOARD_SCREENSHOT/);
+  assert.match(readme, /docs\/langfuse-trace\.png/);
+  assert.equal(fs.existsSync(path.join(root, 'docs', 'langfuse-trace.png')), true);
+  assert.doesNotMatch(readme, /LANGFUSE_DASHBOARD_SCREENSHOT/);
   assert.match(readme, /Retail Dost/);
 });

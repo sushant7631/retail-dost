@@ -283,8 +283,9 @@ This uses the free Gemini allowance. It does not place a phone call.
 
 ### Langfuse dashboard screenshot
 
-<!-- LANGFUSE_DASHBOARD_SCREENSHOT -->
-A screenshot of the Retail Dost Langfuse dashboard will be added here later.
+![Langfuse trace for a live Hinglish stock question, with both scores marked True](docs/langfuse-trace.png)
+
+*A live test on 30 December 2026 at 14:27 AEDT, recorded in Langfuse Cloud (EU) on the free Hobby plan. The Hinglish question "sofa ka stock kya hai?" produced the `retail-dost-turn` trace in 2.19 seconds. Under `assistant-turn`, the first `llm-call` (Gemini flash-lite) was followed by the `check_stock` tool and then a second `llm-call`. **`reply_grounded` = True** means the reply stayed within the shop tool and contained no digits. **`hindi_reply_match` = True** means the Hindi or Hinglish caller received a matching reply or the Hindi voice. The public demo continues to use the free simulator.*
 
 ## Change the shop catalogue
 
