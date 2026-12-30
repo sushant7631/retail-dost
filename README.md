@@ -55,7 +55,7 @@ node --test
 node scripts/check_demo_browser.mjs --screenshots
 ```
 
-`node --test` runs 41 tests. The browser check needs Chrome.
+`node --test` runs the project tests, including the optional Langfuse checks. The browser check needs Chrome.
 
 The simulator is deterministic. It calls the same `executeTool()` handlers as a phone call, against `data/store-data.json`: `check_stock`, `get_price`, `order_status`, `store_info` and `request_callback`. It reads a full order number back digit by digit, refuses a partial order number, and offers a staff callback when the product is unknown or out of stock. A callback is saved only after the caller says yes. Demo callbacks go to `data/demo-callbacks.json`, which is not committed.
 
@@ -63,7 +63,7 @@ This mode is a text simulation. It is not a live phone call. The shop file is fi
 
 Live phone calls still use `POST /twiml`, `wss /ws`, and `X-Twilio-Signature` checks. See "Optional: live Twilio phone calls" below.
 
-A live Anthropic reply inside the simulator is off by default, even if `ANTHROPIC_API_KEY` is set on the server. It runs only when the operator sets `DEMO_ALLOW_LIVE_MODEL=true` and the request sets `useLiveModel` to true. Leave `DEMO_ALLOW_LIVE_MODEL` unset on a public server so visitors cannot spend your key. The demo page never asks for the live model.
+A live model reply inside the simulator is off by default, even if a Gemini or Anthropic key is set on the server. It runs only when the operator sets `DEMO_ALLOW_LIVE_MODEL=true` and the request sets `useLiveModel` to true. Leave `DEMO_ALLOW_LIVE_MODEL` unset on a public server so visitors cannot spend your key. The demo page never asks for the live model. On the hosted Gemini copy, that same guarded request is how the owner can produce one Langfuse trace without a Twilio phone number. See "Langfuse tracing" below.
 
 ## One command
 
@@ -228,6 +228,64 @@ To stay inside the free limits, the server counts its own Gemini requests and ke
 
 On the free tier Google may use what is sent to improve its products, and reviewers may read it. Use made-up names and numbers on these calls. The callback phone number from the shop tool is hidden before it is sent to Gemini. Check your own limits in Google AI Studio. To go back to Claude, remove `LLM_PROVIDER`.
 
+## Langfuse tracing
+
+Retail Dost uses the official Langfuse JavaScript SDK (`@langfuse/tracing`, `@langfuse/otel`, and `@langfuse/client`) to record Gemini or Claude turns, shop tool calls, and two deterministic scores.
+
+On the hosted Railway service, tracing is **enabled once** these variables are set on a free Langfuse Cloud project named **Retail Dost**. Anyone else running this repository can leave tracing off. Missing keys, empty keys, and the placeholders in `.env.example` keep tracing off. A tracing or score failure never hangs up a call and never changes the spoken answer.
+
+Langfuse Hobby is free and does not need a credit card. This repository does not contain real Langfuse keys.
+
+1. Create a free Hobby project named **Retail Dost** at [https://cloud.langfuse.com](https://cloud.langfuse.com). Do not add a card or a paid plan.
+2. Copy the project's public key and secret key.
+3. On Railway, open the Retail Dost service → **Variables** and add:
+
+| Name | What to put |
+| --- | --- |
+| `LANGFUSE_PUBLIC_KEY` | The public key from Langfuse. Placeholder: `pk-lf-your-public-key` (tracing stays off). |
+| `LANGFUSE_SECRET_KEY` | The secret key from Langfuse. Placeholder: `sk-lf-your-secret-key` (tracing stays off). |
+| `LANGFUSE_HOST` | Primary host. Use `https://cloud.langfuse.com` for the EU cloud, or `https://us.cloud.langfuse.com` for the US region. |
+| `LANGFUSE_BASE_URL` | Optional fallback, used only when `LANGFUSE_HOST` is unset. |
+
+4. Redeploy or restart so the service reads the new variables. The start log then says `Langfuse tracing: on`.
+
+Locally, the same names go in `.env`. Do not commit `.env`.
+
+Traces use the call id as the session. Caller phone numbers, spoken phone digits, callback numbers, and API keys are stripped before anything is sent.
+
+### Scores
+
+These scores are computed from the turn itself. They do not call another model.
+
+| Score | What it measures |
+| --- | --- |
+| `hindi_reply_match` | Recorded only when the caller spoke Hindi or Hinglish. `1` means the reply used the Hindi voice, Devanagari, or Hinglish cues. `0` means that caller got an English-only reply. |
+| `reply_grounded` | `1` means the reply had no raw digits, a shop-fact question used a shop tool, and a fact-stating reply shared words with a tool result or was a safe fallback. `0` means a fact was asked or stated with no tool, or the reply contained a digit. |
+
+### Trigger one live trace without a phone number
+
+No Twilio number is active yet. The public `/demo` page stays on the zero-spend simulator. To produce one real Gemini trace and the two scores on the hosted service:
+
+1. Confirm Railway already has `LLM_PROVIDER=gemini`, `GEMINI_API_KEY`, and the three Langfuse variables above.
+2. Temporarily add `DEMO_ALLOW_LIVE_MODEL=true` on the Railway service and wait for the restart.
+3. Send one guarded request:
+
+```bash
+curl -sS https://retail-dost-production.up.railway.app/api/simulate \
+  -H 'content-type: application/json' \
+  -d '{"text":"sofa ka stock kya hai?","sessionId":"langfuse-live-check","useLiveModel":true}'
+```
+
+4. Open the Langfuse project **Retail Dost**. You should see a `retail-dost-turn` trace with a Gemini `llm-call`, a `check_stock` tool, and the scores `hindi_reply_match` and `reply_grounded`.
+5. Remove `DEMO_ALLOW_LIVE_MODEL` afterwards so public visitors cannot spend the Gemini free-tier quota.
+
+This uses the free Gemini allowance. It does not place a phone call.
+
+### Langfuse dashboard screenshot
+
+<!-- LANGFUSE_DASHBOARD_SCREENSHOT -->
+A screenshot of the Retail Dost Langfuse dashboard will be added here later.
+
 ## Change the shop catalogue
 
 All shop facts live in **`data/store-data.json`**. Products have a price, a stock count, and an offer. Orders have a status and a delivery date. The store block has hours, the address, delivery rules, and the returns policy.
@@ -307,7 +365,7 @@ npm install
 npm test
 ```
 
-The 41 tests read the shop JSON directly (stock, price, orders, hours, callbacks), open a local WebSocket that pretends to be Conversation Relay with a stand-in model, and check the simulated caller, the `/api/simulate` live-model spend guard and the `/demo` page. They do not make a phone call and they do not spend API credit.
+The tests read the shop JSON directly (stock, price, orders, hours, callbacks), open a local WebSocket that pretends to be Conversation Relay with a stand-in model, and check the simulated caller, the `/api/simulate` live-model spend guard, the `/demo` page, and the optional Langfuse no-op path. They do not make a phone call, they do not spend API credit, and they do not call the real Langfuse service.
 
 The optional Gemini adapter has its own checks, which use a local stand-in server:
 
@@ -338,6 +396,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `lib/twiml.js` | English and Hindi Conversation Relay settings. |
 | `lib/session.js` | One phone call: prompts, tool use, and spoken replies. |
 | `lib/gemini.js` | Optional Gemini free-tier model, used only with `LLM_PROVIDER=gemini`. |
+| `lib/tracing.js` | Langfuse tracing and deterministic scores. Off unless real Langfuse keys are set. |
 | `lib/tools.js` | Stock, price, order, store info, and callbacks. |
 | `lib/speak.js` | Turns numbers from the shop file into words. |
 | `lib/language.js` | Chooses the English or Hindi voice. |
@@ -346,7 +405,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `lib/config.js` | Voice ids and the greeting. |
 | `data/store-data.json` | The fictional catalogue, orders, and shop rules. |
 | `data/callbacks.json` | Created when someone asks for a callback. Not committed. |
-| `.env.example` | The list of keys. Copy to `.env`. |
+| `.env.example` | The list of keys. Copy to `.env`. Langfuse lines are placeholders and keep tracing off. `LANGFUSE_HOST` is the primary host. |
 | `Dockerfile` | Container build for the app. |
 | `fly.toml` | Earlier Fly.io setup, kept for reference. Fly.io is not used now. |
 | `railway.toml` | Railway build and health-check settings. |
@@ -358,6 +417,7 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `checks/gemini.check.mjs` | Checks for the optional Gemini adapter against a local stand-in server. |
 | `test/` | Checks for the tools, a mocked phone call, and the simulated caller. |
 | `helpers/mock-llm.js` | Stand-in model used only by the tests. |
+| `helpers/tracing-enabled-child.mjs` | Local mock used only by the Langfuse enabled-path test. |
 | `vendor/twilio-conversation-relay-starter/` | The unchanged Twilio sample we started from. That sample still mentions OpenAI. Retail Dost itself uses Gemini or Claude. |
 
 ## Licence
