@@ -23,6 +23,9 @@ test('licence, env template, and starter notice are in place', () => {
   for (const name of ['ANTHROPIC_API_KEY', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'DOMAIN']) {
     assert.match(example, new RegExp(`^${name}=$`, 'm'));
   }
+  assert.match(example, /^LANGFUSE_PUBLIC_KEY=pk-lf-your-public-key$/m);
+  assert.match(example, /^LANGFUSE_SECRET_KEY=sk-lf-your-secret-key$/m);
+  assert.match(example, /^LANGFUSE_BASE_URL=https:\/\/cloud\.langfuse\.com$/m);
   assert.equal(fs.existsSync(path.join(root, '.env')), false);
 
   const starter = read('vendor/twilio-conversation-relay-starter/index.js');
@@ -39,4 +42,11 @@ test('deploy files exist and do not contain secrets', () => {
   assert.match(fly, /min_machines_running\s*=\s*1/);
   assert.equal(fly.includes('sk-'), false);
   assert.equal(read('Dockerfile').includes('sk-'), false);
+  const readme = read('README.md');
+  assert.match(readme, /docs\/open-agentic-web-participant-badge\.svg/);
+  assert.match(readme, /Open Agentic Web Challenge participant/);
+  assert.match(readme, /LANGFUSE_PUBLIC_KEY/);
+  assert.match(readme, /LANGFUSE_SECRET_KEY/);
+  assert.match(readme, /LANGFUSE_BASE_URL/);
+  assert.equal(readme.includes('live tracing is enabled'), false);
 });

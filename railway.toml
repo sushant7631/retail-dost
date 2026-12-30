@@ -1,6 +1,8 @@
 # Railway can build this from the Dockerfile.
 # In the Railway project, set ANTHROPIC_API_KEY, TWILIO_ACCOUNT_SID,
 # and TWILIO_AUTH_TOKEN as variables. Leave DOMAIN blank.
+# Optional tracing: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_BASE_URL.
+# Leave the Langfuse keys unset, or keep the placeholders, to keep tracing off.
 # A free Railway project may sleep. For a judge who can call any time,
 # use Fly.io with min_machines_running = 1, or a Railway plan that stays awake.
 

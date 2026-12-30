@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './lib/server.js';
 import { defaultStorePath } from './lib/tools.js';
 import { geminiChosen } from './lib/gemini.js';
+import { startTracingIfConfigured, tracingSummary } from './lib/tracing.js';
 
 const app = createApp();
 
@@ -26,6 +27,8 @@ function invokedDirectly() {
 
 if (invokedDirectly()) {
   const port = Number(process.env.PORT) || 8000;
+  // Tracing stays off when the Langfuse keys are missing or still placeholders.
+  await startTracingIfConfigured();
   const server = app.listen(port, '0.0.0.0');
   server.on('listening', () => {
     const domain = process.env.DOMAIN || `localhost:${port}`;
@@ -39,6 +42,7 @@ if (invokedDirectly()) {
     if (useGemini) console.log(`  Gemini key:  ${process.env.GEMINI_API_KEY ? 'set' : 'MISSING'}`);
     else console.log(`  Anthropic key: ${process.env.ANTHROPIC_API_KEY ? 'set' : 'MISSING'}`);
     console.log(`  Twilio token:${process.env.TWILIO_AUTH_TOKEN ? ' set' : ' not set'}`);
+    console.log(`  Langfuse tracing: ${tracingSummary()}`);
     console.log('');
     if (useGemini) {
       if (!process.env.GEMINI_API_KEY) console.log('Add GEMINI_API_KEY to the .env file, then start again, before a real phone call.');
