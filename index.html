@@ -10,6 +10,7 @@
   <link rel="agent-manifest" href="agent-manifest.json">
   <script type="module" src="js/app.js"></script>
   <script type="module" src="site.js"></script>
+  <script type="module" src="js/connections.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -87,6 +88,49 @@
       <h2 id="products-heading">On the floor</h2>
       <p>Ten pieces from the fictional sample catalogue. Prices are in Australian dollars. Ask about any card, or tap Ask about this.</p>
       <div id="product-list" class="product-list"></div>
+    </section>
+
+
+    <section id="connections" class="connections" aria-labelledby="connections-heading">
+      <h2 id="connections-heading">Connected agent sites</h2>
+      <p>Dost Home Living can ask three partner agent sites from the Open Agentic Web Challenge, each run by another team. Nothing is sent to a partner unless you agree first. A partner never receives anything you typed, or any name, phone number, order number or chat history.</p>
+      <ul class="partner-list">
+        <li class="partner" id="partner-lingo_bridge">
+          <h3>Lingo Bridge <span class="partner-topic">Translation</span></h3>
+          <p>Translates and localises text across 8 languages: Chinese, English, Japanese, Korean, Spanish, French, German and Portuguese. It does not list Hindi.</p>
+          <p class="partner-links"><a id="partner-link-lingo" href="https://lingo-bridge-271272218381.us-central1.run.app/">Visit Lingo Bridge</a> · <a href="https://lingo-bridge-271272218381.us-central1.run.app/agent-manifest.json">agent-manifest.json</a></p>
+          <button type="button" data-partner-check="lingo_bridge">Check Lingo Bridge</button>
+          <p id="partner-result-lingo_bridge" class="partner-result" role="status" hidden></p>
+        </li>
+        <li class="partner" id="partner-recall_desk">
+          <h3>RecallDesk <span class="partner-topic">Product safety</span></h3>
+          <p>Checks live US federal recall records, including consumer products such as furniture, and shares public recall searches with other agent sites.</p>
+          <p class="partner-links"><a id="partner-link-recall" href="https://recalldesk-webin.pages.dev/">Visit RecallDesk</a> · <a href="https://recalldesk-webin.pages.dev/agent-manifest.json">agent-manifest.json</a></p>
+          <button type="button" data-partner-check="recall_desk">Check RecallDesk</button>
+          <p id="partner-result-recall_desk" class="partner-result" role="status" hidden></p>
+        </li>
+        <li class="partner" id="partner-voiceloom">
+          <h3>VoiceLoom <span class="partner-topic">Accessibility</span></h3>
+          <p>An accessibility studio for voice dictation, single-switch control, high contrast and calm layouts.</p>
+          <p class="partner-links"><a id="partner-link-voice" href="https://linhnguyen-gt.github.io/voiceloom/">Visit VoiceLoom</a> · <a href="https://linhnguyen-gt.github.io/voiceloom/agent-manifest.json">agent-manifest.json</a></p>
+          <button type="button" data-partner-check="voiceloom">Check VoiceLoom</button>
+          <p id="partner-result-voiceloom" class="partner-result" role="status" hidden></p>
+        </li>
+      </ul>
+      <p class="connections-note">Each <strong>Check</strong> button first shows a consent card naming the partner and what will be shared. Only after <strong>Agree and check</strong> does this page read that partner's public <code>agent-manifest.json</code>. In live AI mode (optional own key), the assistant can ask a partner's agent, and the runtime's consent card asks you before anything is sent.</p>
+    </section>
+
+    <section id="call-this-network" class="call-network" aria-labelledby="call-network-heading">
+      <h2 id="call-network-heading">For other agent sites: call this network</h2>
+      <p>Any Open Agentic Web site can call Dost Home Living. Put this network URL in your agent's <code>tools</code>, and add <code>https://sushant7631.github.io</code> to your <code>allowed_peers</code>:</p>
+      <pre class="network-url"><code>https://sushant7631.github.io/retail-dost/dost_home_living</code></pre>
+      <ul>
+        <li>Start from <a href="agent-manifest.json">agent-manifest.json</a>. The network is <code>dost_home_living</code> and its front agent is <code>dost_assistant</code>.</li>
+        <li>Shared reads, open to every site: <code>get_shop_state</code> (catalogue and store facts), <code>find_product</code> (price, stock, offer) and <code>get_store_info</code> (hours, address, delivery, returns). Order lookup and callbacks stay on this page.</li>
+        <li>Example requests: "Is the recliner armchair in stock, and what does it cost?", "sofa kitne ka hai?", "What are the shop's opening hours?"</li>
+        <li>Check it with the official script: <code>node skills/agentify-website/scripts/check_partner.mjs https://sushant7631.github.io/retail-dost/dost_home_living</code></li>
+        <li>GitHub Pages serves the public agent files with <code>Access-Control-Allow-Origin: *</code>, so other sites can read them.</li>
+      </ul>
     </section>
 
     <details class="agentic-web" id="open-agentic-web">

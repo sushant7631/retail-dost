@@ -3,6 +3,7 @@
 // Order lookup and callbacks stay on this site's own page.
 
 import { Shop } from "../js/shop.js";
+import { partnerLinks } from "../js/partners.js";
 
 /**
  * Shares the public catalogue and store facts with any calling site.
@@ -49,7 +50,7 @@ class BridgeActions {
   static readStateAction() {
     return {
       name: "get_shop_state",
-      description: "Read the product list and the store hours, address, delivery and returns. Changes nothing. It does not list orders.",
+      description: "Read the product list and the store hours, address, delivery and returns, and the partner agent sites this shop links to. Changes nothing. It does not list orders.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,
@@ -70,6 +71,7 @@ class BridgeActions {
     return {
       store: shop.store(),
       products: shop.products(),
+      partnerSites: partnerLinks(),
       note: "Shop facts come from data/store-data.json. This is a fictional demo shop.",
     };
   }

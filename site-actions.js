@@ -6,6 +6,7 @@
 // Operations return {ok: false, reason} when they refuse input, before changing anything.
 
 import { App } from "./js/app.js";
+import { partnerLinks } from "./js/partners.js";
 
 /**
  * Describes the shop operations as actions the agents can call.
@@ -51,7 +52,7 @@ class SiteActions {
   static readStateAction() {
     return {
       name: "get_shop_state",
-      description: "Read the product list, store hours, address, delivery and returns, and the latest order lookup or callback on this page. Call it before answering about the catalogue, and again in each turn that needs it. It does not list every order.",
+      description: "Read the product list, store hours, address, delivery and returns, and the latest order lookup or callback on this page, and the partner agent sites this shop links to. Call it before answering about the catalogue, and again in each turn that needs it. It does not list every order.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -67,7 +68,8 @@ class SiteActions {
    */
   static async readState() {
     const page = await SiteActions.page();
-    return page.getState();
+    // partnerSites gives the assistant the partners page links, so it can name them.
+    return { ...page.getState(), partnerSites: partnerLinks() };
   }
 
   /**
