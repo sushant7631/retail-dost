@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit and integration tests
+        run: npm test
+
+      - name: Run Gemini adapter checks
+        run: npm run test:gemini
+
+      - name: Run zero-spend multilingual eval suite
+        run: npm run eval
+
+      - name: Secret pattern check
+        run: |
+          if [ -f .env ]; then
+            echo "ERROR: .env file must never be committed."
+            exit 1
+          fi
+          if grep -rnE '(AIza[0-9A-Za-z_-]{35}|sk-ant-[A-Za-z0-9_-]{20,}|sk-lf-[0-9a-f-]{20,}|AC[0-9a-f]{32})'             --exclude-dir=node_modules --exclude-dir=.git . | grep -vE 'AC(a{32}|b{32}|0{32})'; then
+            echo "ERROR: Potential secret detected in repository."
+            exit 1
+          fi
+          echo "Secret pattern check passed."

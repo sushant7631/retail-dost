@@ -1,3 +1,4 @@
+import { buildTwiml } from '../lib/twiml.js';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -402,4 +403,81 @@ test('a fact answer with no tool call is not spoken', async () => {
     last: false,
   }));
   assert.equal(sent.length, 0);
+});
+
+test('TwiML enables DTMF detection alongside multilingual Conversation Relay', () => {
+  const xml = buildTwiml('shop.example.com');
+  assert.match(xml, /dtmfDetection="true"/);
+});
+
+test('interrupt truncates the last assistant turn to utteranceUntilInterrupt and pops when empty', async () => {
+  const seen = [];
+  const client = {
+    messages: {
+      create: async (req) => {
+        seen.push(req.messages.map((m) => ({ role: m.role, content: m.content })));
+        if (seen.length === 1) {
+          return { content: [{ type: 'text', text: 'Welcome to Dost Home Living. We have furniture and homeware.' }] };
+        }
+        return { content: [{ type: 'text', text: 'Sure, how can I help?' }] };
+      },
+    },
+  };
+  const sent = [];
+  const ws = { send(raw) { sent.push(JSON.parse(raw)); }, on() {} };
+  const handle = attachCall(ws, { client });
+  await handle(JSON.stringify({ type: 'setup', callSid: 'CA-int', from: '+61412000111' }));
+  await handle(JSON.stringify({ type: 'prompt', voicePrompt: 'Hello', lang: 'en', last: true }));
+  await handle(JSON.stringify({ type: 'interrupt', utteranceUntilInterrupt: 'Welcome to Dost Home Living.' }));
+  await handle(JSON.stringify({ type: 'prompt', voicePrompt: 'Just checking hours', lang: 'en', last: true }));
+  assert.equal(seen[1].find((m) => m.role === 'assistant')?.content, 'Welcome to Dost Home Living.');
+
+  // Empty utteranceUntilInterrupt means nothing was heard, so the turn is popped.
+  await handle(JSON.stringify({ type: 'interrupt', utteranceUntilInterrupt: '' }));
+  await handle(JSON.stringify({ type: 'prompt', voicePrompt: 'Hello again', lang: 'en', last: true }));
+  const assistants = seen[2].filter((m) => m.role === 'assistant');
+  assert.equal(assistants.length, 1);
+  assert.equal(assistants[0].content, 'Welcome to Dost Home Living.');
+});
+
+test('DTMF 0 offers a staff callback without calling the model, and 1/2 switch language', async () => {
+  let calls = 0;
+  const client = { messages: { create: async () => { calls += 1; return { content: [] }; } } };
+  const sent = [];
+  const ws = { send(raw) { sent.push(JSON.parse(raw)); }, on() {} };
+  const handle = attachCall(ws, { client });
+  await handle(JSON.stringify({ type: 'setup', callSid: 'CA-dtmf', from: '+61412000111' }));
+
+  await handle(JSON.stringify({ type: 'dtmf', digit: '0' }));
+  const zeroText = sent.map((m) => m.token).join('');
+  assert.match(zeroText, /callback/i);
+  assert.equal(calls, 0);
+
+  sent.length = 0;
+  await handle(JSON.stringify({ type: 'dtmf', digit: '1' }));
+  assert.equal(sent.find((m) => m.lang)?.lang, HINDI);
+  assert.match(sent.map((m) => m.token).join(''), /Hindi ya Hinglish/i);
+
+  sent.length = 0;
+  await handle(JSON.stringify({ type: 'dtmf', digit: '2' }));
+  assert.equal(sent.find((m) => m.lang)?.lang, ENGLISH);
+  assert.match(sent.map((m) => m.token).join(''), /English/i);
+  assert.equal(calls, 0);
+});
+
+test('LLM 429 or timeout falls back gracefully with a spoken callback offer and no digits', async () => {
+  const failing = {
+    messages: {
+      create: async () => { throw new Error('Gemini HTTP 429: per-minute free limit reached.'); },
+    },
+  };
+  const sent = [];
+  const ws = { send(raw) { sent.push(JSON.parse(raw)); }, on() {} };
+  const handle = attachCall(ws, { client: failing });
+  await handle(JSON.stringify({ type: 'setup', callSid: 'CA-err', from: '+61412000111' }));
+  await handle(JSON.stringify({ type: 'prompt', voicePrompt: 'Namaste', lang: 'hi', last: true }));
+  const said = sent.map((m) => m.token).join('');
+  assert.equal(/\d/.test(said), false);
+  assert.match(said, /callback/i);
+  assert.equal(sent.find((m) => m.lang)?.lang, HINDI);
 });
