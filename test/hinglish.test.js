@@ -6,8 +6,8 @@ import { buildSystemPrompt, containsDigit, replyStatesShopFact } from '../lib/pr
 
 test('Hinglish clock times are said the Hindi way', () => {
   assert.equal(
-    polishHinglish('Delivery Saturday twenty December ko subah nine am se dopahar one pm ke beech hogi.'),
-    'Delivery Saturday twenty December ko subah nau baje se dopahar ek baje ke beech hogi.',
+    polishHinglish('Delivery Friday twenty-six February two thousand twenty-seven ko subah nine am se dopahar one pm ke beech hogi.'),
+    'Delivery Friday twenty-six February two thousand twenty-seven ko subah nau baje se dopahar ek baje ke beech hogi.',
   );
   assert.equal(
     polishHinglish('Sunday subah ten am se dopahar four pm tak khuli rehti hai.'),

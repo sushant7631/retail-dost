@@ -333,7 +333,7 @@ test('a mocked Conversation Relay call uses tools and switches language', async 
     assert.equal(order.lang, ENGLISH);
     assert.match(order.said, /one zero four two/);
     assert.match(order.said, /Status: packed/);
-    assert.match(order.said, /Saturday twenty December/);
+    assert.match(order.said, /Friday twenty-six February two thousand twenty-seven/);
 
     const hours = await say('What time are you open?', 'en');
     assert.match(hours.said, /nine am/);

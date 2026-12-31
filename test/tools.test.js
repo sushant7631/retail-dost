@@ -109,7 +109,7 @@ test('order status reads the number digit by digit', () => {
 
   const delivery = executeTool('order_status', { order_no: '1042' });
   assert.match(delivery, /Status: packed/);
-  assert.match(delivery, /Saturday twenty December/);
+  assert.match(delivery, /Friday twenty-six February two thousand twenty-seven/);
   assert.match(delivery, /nine am to one pm/);
 
   const delayed = executeTool('order_status', { order_no: '1 0 7 1' });
