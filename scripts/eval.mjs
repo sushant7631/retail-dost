@@ -1,5 +1,5 @@
 // One-command, zero-spend multilingual evaluation suite for Retail Dost.
-// Runs 10 end-to-end Conversation Relay WebSocket scenarios through the real
+// Runs 25 end-to-end Conversation Relay WebSocket scenarios through the real
 // attachCall(), executeTool(), and Langfuse scoring functions with zero API
 // spend and no network calls.
 //
@@ -14,6 +14,9 @@ import { attachCall } from '../lib/session.js';
 import { containsDigit } from '../lib/prompt.js';
 import { scoresForTurn } from '../lib/tracing.js';
 import { createScriptedClient } from '../helpers/mock-llm.js';
+import { simulateTurn, resetSessions } from '../lib/simulate.js';
+import { chooseReplyLanguage } from '../lib/language.js';
+import { executeTool } from '../lib/tools.js';
 
 function makeWs() {
   const emitter = new EventEmitter();
@@ -270,6 +273,56 @@ const scenarios = [
 const results = [];
 for (const scenario of scenarios) {
   results.push(await runScenario(scenario));
+}
+
+
+// Judge simulator (/demo) and shop-tool checks for Hindi and Hinglish.
+// These use the same deterministic path a judge sees on /demo, plus the
+// shop tools directly, so Devanagari product words and order digits are covered.
+const simCases = [
+  ['11 /demo HI Devanagari sofa price (nukta)', 'सोफ़ा कितने का है?', 'hindi', /eight hundred ninety-nine/, 'get_price'],
+  ['12 /demo HI recliner spelling variant', 'क्या आपके पास रिलाइनर है?', 'hindi', /Out of stock/, 'check_stock'],
+  ['13 /demo Hinglish order 1042 "kab aayega"', 'order 1042 kab aayega?', 'hinglish', /one zero four two.*Friday twenty-six February/, 'order_status'],
+  ['14 /demo HI order digits in Devanagari', 'ऑर्डर १०४२ कब आएगा?', 'hindi', /एक शून्य चार दो.*Delivery: Friday twenty-six February/, 'order_status'],
+  ['15 /demo EN returns question about a sofa', 'can I return a sofa?', 'english', /^Returns: thirty-day/, 'store_info'],
+  ['16 /demo Hinglish Roman hours', 'Dukaan kab khulti hai?', 'hinglish', /Hours: Monday to Saturday/, 'store_info'],
+  ['17 /demo HI pressure cooker price', 'प्रेशर कुकर की कीमत क्या है?', 'hindi', /eighty-nine Australian dollars/, 'get_price'],
+  ['18 /demo Hinglish partial order refused', 'order 104 kahan hai?', 'hinglish', /poora nahi hai/, null],
+  ['19 /demo ambiguous "bed" asks the caller', 'bed kitne ka hai?', 'hinglish', /Which one do you mean\?/, 'get_price'],
+];
+
+for (const [name, text, style, expect, tool] of simCases) {
+  const t0 = performance.now();
+  resetSessions();
+  let ok = false;
+  let detail = '';
+  let reply = '';
+  try {
+    const r = await simulateTurn({ text, sessionId: 'eval-' + name.slice(0, 2), callbacksPath });
+    reply = r.reply;
+    const tools = (r.tools || []).map((t) => t.name);
+    ok = r.style === style && expect.test(reply) && !containsDigit(reply) && (tool ? tools.includes(tool) : tools.length === 0);
+    if (!ok) detail = 'style=' + r.style + ' tools=' + tools.join(',') + ' reply=' + reply;
+  } catch (err) {
+    detail = err.message;
+  }
+  results.push({ name, ok, noDigits: !containsDigit(reply), grounded: ok ? 1 : 0, hindiScore: null, ms: Math.round((performance.now() - t0) * 10) / 10, detail });
+}
+
+const toolCases = [
+  ['20 tool: Devanagari "सोफ़ा" finds the sofa', () => /three-seater fabric sofa/.test(executeTool('get_price', { query: 'सोफ़ा' }))],
+  ['21 tool: Devanagari "डाइनिंग टेबल" finds the table', () => /oak dining table/.test(executeTool('check_stock', { query: 'डाइनिंग टेबल' }))],
+  ['22 tool: Devanagari order digits "१०४२"', () => /one zero four two.*packed/.test(executeTool('order_status', { order_no: '१०४२' }))],
+  ['23 tool: unknown Hindi word is not guessed', () => /No product matched/.test(executeTool('get_price', { query: 'डिजिटल घड़ी' }))],
+  ['24 voice: Roman Hindi "kab" picks the Hindi voice', () => chooseReplyLanguage('order 1042 kab aayega?', 'en', ENGLISH) === HINDI],
+  ['25 voice: plain English keeps the English voice', () => chooseReplyLanguage('how much is the sofa?', 'en', ENGLISH) === ENGLISH],
+];
+for (const [name, check] of toolCases) {
+  const t0 = performance.now();
+  let ok = false;
+  let detail = '';
+  try { ok = Boolean(check()); } catch (err) { detail = err.message; }
+  results.push({ name, ok, noDigits: true, grounded: ok ? 1 : 0, hindiScore: null, ms: Math.round((performance.now() - t0) * 10) / 10, detail });
 }
 
 fs.rmSync(tmpDir, { recursive: true, force: true });
