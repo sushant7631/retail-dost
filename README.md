@@ -27,7 +27,7 @@ No API key, account or sign-up is needed.
 | Check | Result |
 | --- | --- |
 | Official Open Agentic Web conformance checker on the live site | 27/27 PASS with `--scripted-only` (the real-model check was skipped) |
-| Shop tests (`tests/shop.test.mjs`) | 20/20 PASS |
+| Site tests (`tests/*.test.mjs`: shop and connections) | 28/28 PASS |
 | Hosting | Free GitHub Pages, $0 |
 
 ## How it works
@@ -47,6 +47,7 @@ On-page chat
 data/store-data.json
 
 Other agent site -> agent-manifest.json -> bridge/action-bridge.html -> 3 public reads only
+Live AI assistant -> consent card -> partner sites: Lingo Bridge, RecallDesk, VoiceLoom
 ```
 
 Every price, stock count, order status and store fact is in [`data/store-data.json`](data/store-data.json). The page, the demo mode and the agent network all read that file.
@@ -89,7 +90,32 @@ Site actions:
 | `show_product` | write | This page only | Highlights a product card on the page. |
 | `request_callback` | irreversible | This page only | Saves a callback after the visitor confirms. |
 
-Other agent sites reach the three public reads through [`bridge/bridge-actions.js`](bridge/bridge-actions.js). Those reads are shared with any site because they show only what this page already shows. This site does not call other agent sites.
+Other agent sites reach the three public reads through [`bridge/bridge-actions.js`](bridge/bridge-actions.js). Those reads are shared with any site because they show only what this page already shows. This site calls three partner agent sites, only after the visitor agrees (see "Linked sites").
+
+## Linked sites
+
+Dost Home Living declares three partner agent sites, all other entries on the challenge's public [Connections map](https://worldwideagenticweb.org/connections-map). They are declared in the official format: each partner's exact network URL is in `dost_assistant`'s `tools`, its origin is in `allowed_peers` in `agent-manifest.json`, `peer_policy.mode` stays `"closed"`, and `link_labels` in the `.hocon` names each partner on the consent card.
+
+| Partner | Network URL | Why it helps a shopper |
+| --- | --- | --- |
+| Lingo Bridge | https://lingo-bridge-271272218381.us-central1.run.app/lingo_bridge | Translates text across 8 languages (not Hindi). |
+| RecallDesk | https://recalldesk-webin.pages.dev/recall_desk | Checks US federal product recalls, including furniture. |
+| VoiceLoom | https://linhnguyen-gt.github.io/voiceloom/voiceloom | Accessibility layouts for voice, switch control and high contrast. |
+
+Consent and privacy:
+
+- **Live AI mode (optional own key).** The assistant asks a partner only when the visitor asks for something the shop does not do. Before any contact, the runtime's consent card shows the partner's label, its host and the first 140 characters of the request. The assistant is told to keep requests short and never to put names, emails, phone numbers or booking codes in them. The runtime does not filter the request, so the visitor checks it on the card. If the visitor declines, nothing is fetched.
+- **Instant demo mode (default, no key).** The scripted demo never contacts a partner.
+- **"Connected agent sites" panel.** Each **Check** button opens a consent card that names the external site and says what will be shared. Only after **Agree and check** does the page read that partner's public `agent-manifest.json`, with no cookies and no referrer. **Don't contact** or Escape sends nothing.
+- The partner links are also returned by `get_shop_state`, so the assistant can give a visitor the partner's page.
+
+## Call this network
+
+Other agent sites call `https://sushant7631.github.io/retail-dost/dost_home_living`. The page section **For other agent sites: call this network** gives the URL, the three shared reads and example requests. Check it with the official script:
+
+```bash
+node SKILL_DIR/scripts/check_partner.mjs https://sushant7631.github.io/retail-dost/dost_home_living
+```
 
 ## Run it locally
 

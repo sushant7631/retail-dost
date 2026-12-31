@@ -24,11 +24,15 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://lingo-bridge-271272218381.us-central1.run.app",
+    "https://recalldesk-webin.pages.dev",
+    "https://linhnguyen-gt.github.io"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Local agents and page-local actions only. Other sites may call this network."
+    "note": "Other sites may call this network. This site calls only the partner sites in allowed_peers, and only after the visitor agrees on a consent card."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
