@@ -204,7 +204,7 @@ You should hear a short Hinglish greeting from Retail Dost. Try:
 - "What is your returns policy?"
 - "Please ask someone to call Anita back about the recliner."
 
-The assistant should read order **1042** as "one zero four two", then say it is packed, with delivery on Saturday twenty December, nine am to one pm. The other sample orders are 1057, 1063, and 1071.
+The assistant should read order **1042** as "one zero four two", then say it is packed, with delivery on Friday twenty-six February two thousand twenty-seven, nine am to one pm. The other sample orders are 1057, 1063, and 1071.
 
 Watch the terminal. Each tool lookup is printed there. Saved callbacks are in `data/callbacks.json` (that file is created on the first callback, and it is not committed).
 
