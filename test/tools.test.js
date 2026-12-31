@@ -87,7 +87,7 @@ test('bed matches two products and does not pick one price', () => {
   const stock = executeTool('check_stock', { query: 'bed' });
   assert.match(stock, /queen bed frame/i);
   assert.match(stock, /bedsheet/i);
-  assert.match(stock, /Which one do they mean/);
+  assert.match(stock, /Which one do you mean/);
   noDigits(stock);
 });
 

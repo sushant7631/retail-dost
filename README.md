@@ -375,7 +375,19 @@ npm test
 npm run eval
 ```
 
-`npm run eval` runs 10 zero-spend end-to-end Conversation Relay scenarios (English, Hindi, Hinglish, mid-call language switching, two-turn callback confirmation, barge-in truncation, DTMF `0`/`1`/`2`, 429/timeout fallback, and the digit-leak guard) and prints a Langfuse-compatible scorecard (`reply_grounded`, `hindi_reply_match`, `no_digit_leak`, and latency). GitHub Actions runs `npm test`, `npm run eval`, and a secret-pattern check on every push and pull request.
+`npm run eval` runs 25 zero-spend scenarios: 10 end-to-end Conversation Relay scenarios (English, Hindi, Hinglish, mid-call language switching, two-turn callback confirmation, barge-in truncation, DTMF `0`/`1`/`2`, 429/timeout fallback, and the digit-leak guard) and prints a Langfuse-compatible scorecard (`reply_grounded`, `hindi_reply_match`, `no_digit_leak`, and latency). GitHub Actions runs `npm test`, `npm run eval`, and a secret-pattern check on every push and pull request.
+
+Scenarios 11 to 25 cover the `/demo` judge simulator and the shop tools for Hindi and Hinglish: Devanagari product words (including the nukta spelling "सोफ़ा"), Devanagari order digits ("१०४२"), Roman Hindi such as "kab aayega", a returns question, and order 1042 with its delivery date.
+
+### Measure reply latency
+
+```bash
+npm run latency -- --mock          # no key, checks the script with the stand-in model
+npm run latency                    # needs GEMINI_API_KEY in .env; uses free-tier requests
+npm run latency -- --repeat 2 --pace-ms 13000
+```
+
+`npm run latency` starts this server locally, plays eight fictional caller lines in English, Hinglish and Hindi over a local WebSocket that speaks the Conversation Relay protocol, and prints the time from the end of the caller's sentence to the first spoken text and to the end of the reply, with p50 and p95. It waits between turns to stay under the free limit of 15 Gemini requests a minute. Twilio's own speech recognition and playback add time on a real phone call.
 
 The tests read the shop JSON directly (stock, price, orders, hours, callbacks), open a local WebSocket that pretends to be Conversation Relay with a stand-in model, and check the simulated caller, the `/api/simulate` live-model spend guard, the `/demo` page, and the optional Langfuse no-op path. They do not make a phone call, they do not spend API credit, and they do not call the real Langfuse service.
 
@@ -424,6 +436,8 @@ A real call still needs your Twilio number, a public `https` webhook, and `ANTHR
 | `lib/simulate.js` | Zero-spend simulated caller. Same shop tools, no Twilio and no paid model by default. |
 | `public/demo.html` | Browser page for the simulated caller. |
 | `scripts/demo.mjs` | `npm run demo`. |
+| `scripts/eval.mjs` | `npm run eval`, the 25-scenario zero-spend eval suite. |
+| `scripts/latency.mjs` | `npm run latency`, reply latency with p50 and p95. |
 | `scripts/check_demo_browser.mjs` | Headless Chrome check of `/demo`, and the desktop and mobile screenshots. |
 | `docs/demo-desktop.png`, `docs/demo-mobile.png` | Screenshots of the `/demo` page. |
 | `checks/gemini.check.mjs` | Checks for the optional Gemini adapter against a local stand-in server. |

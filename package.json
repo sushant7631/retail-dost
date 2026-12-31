@@ -11,7 +11,8 @@
     "test": "node --test",
     "test:gemini": "node --test checks/gemini.check.mjs",
     "demo": "node scripts/demo.mjs",
-    "eval": "node scripts/eval.mjs"
+    "eval": "node scripts/eval.mjs",
+    "latency": "node scripts/latency.mjs"
   },
   "engines": {
     "node": ">=18"
