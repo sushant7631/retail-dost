@@ -43,6 +43,7 @@ test("order 1042 returns the shop file status", () => {
   assert.equal(result.ok, true);
   assert.equal(result.order.status, order.status);
   assert.equal(result.order.delivery_date, order.delivery_date);
+  assert.equal(result.order.delivery_date, "Friday 26 February 2027");
   assert.equal(result.order.item, order.item);
 });
 
@@ -252,5 +253,14 @@ test("product-card ask strings return that product, not opening hours", () => {
     assert.match(reply, new RegExp(product.name_en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     assert.match(reply, new RegExp(`\\$${product.price_aud}`));
     assert.doesNotMatch(reply, /is open Monday/i);
+  }
+});
+
+test("order 1042 chat answers show the updated delivery date", () => {
+  const demo = new DemoChat(new Shop(data));
+  for (const question of ["when will order 1042 arrive?", "order 1042 kab aayega?", "ऑर्डर 1042 का स्टेटस क्या है?"]) {
+    const reply = demo.answer(question);
+    assert.match(reply, /Friday 26 February 2027/);
+    assert.doesNotMatch(reply, /20 December/);
   }
 });
