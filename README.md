@@ -343,19 +343,27 @@ Other limits:
 
 ## How a call moves
 
-```text
-Caller → Twilio Voice → Conversation Relay (listens and speaks)
-                              ↕ WebSocket
-                         this server → Gemini (or Claude), and the shop JSON tools
+```mermaid
+flowchart LR
+  Caller["Caller (Phone / Judge /demo)"] -->|Voice / DTMF| Twilio["Twilio Voice + ConversationRelay<br/>Deepgram Nova-3 multi STT<br/>ElevenLabs v4 TTS (en-AU / hi-IN)"]
+  Twilio <-->|"WSS /ws<br/>X-Twilio-Signature"| Server["Retail Dost Server (Railway Free)<br/>Node.js + Express + express-ws"]
+  Server -->|Grounded tool loop| LLM["Gemini 3.5 Flash Lite<br/>(Free Tier, $0)"]
+  Server <-->|5 JSON tools| Data["data/store-data.json<br/>+ callbacks.json"]
+  Server -.->|Redacted traces & scores| Langfuse["Langfuse Cloud<br/>(Optional, Free Tier)"]
 ```
 
-1. Twilio requests `POST /twiml`.
-2. The XML tells Conversation Relay to open `wss://your-host/ws`.
-3. The caller speaks. Conversation Relay sends a `prompt` message with the text and a language tag.
-4. The server asks the model. For a price, a stock count, or an order, the model must call a tool. The tool reads `data/store-data.json` and returns words, not raw digits.
-5. The server sends the reply back one sentence at a time as `text` messages. Conversation Relay speaks them.
+1. Twilio requests `POST /twiml`, which returns `<ConversationRelay>` configured with `en-AU` and `hi-IN` ElevenLabs v4 voices, Deepgram `nova-3-general` in `multi` language-detection mode, `interruptible="any"`, and `dtmfDetection="true"`.
+2. Twilio opens `wss://your-host/ws` and signs the upgrade with `X-Twilio-Signature` (unsigned upgrades are rejected with HTTP 403).
+3. The caller speaks. Conversation Relay sends a `prompt` message with the transcript and detected language tag. If the caller barges in, Conversation Relay sends an `interrupt` message with `utteranceUntilInterrupt`, and Retail Dost truncates the assistant turn to only what the caller actually heard.
+4. Keypad shortcuts (`dtmf` messages) work at any time with zero LLM cost: press `0` for an instant staff callback offer, `1` to switch to Hindi/Hinglish, or `2` to switch to English.
+5. For any price, stock, order, or store-policy question, the server enforces tool calling against `data/store-data.json` (returning spoken words, never raw digits) and streams the reply back one sentence at a time as `text` messages with `last` flags.
 
 The tools are `check_stock`, `get_price`, `order_status`, `store_info`, and `request_callback`.
+
+### Why Conversation Relay + Gemini Free Tier (and not Agent Connect or OpenAI)?
+
+- **Conversation Relay vs. Twilio Agent Connect (TAC):** TAC is designed for pre-existing agents hosted on AWS Bedrock, Google Cloud Vertex, Azure, or OpenAI, which require cloud billing accounts or paid API tiers. Conversation Relay gives Retail Dost full control over zero-digit grounding, two-turn callback confirmation, barge-in truncation, and Hindi/Hinglish voice switching on Railway's free tier at **$0 total spend**.
+- **Gemini 3.5 Flash Lite (Free Tier) vs. OpenAI / Anthropic paid APIs:** OpenAI Realtime/GPT and Anthropic Claude require paid API credits or a card. Gemini 3.5 Flash Lite runs on Google AI Studio's free tier with built-in per-minute rate limiting, 12-second timeout protection, and graceful spoken fallback to a staff callback if rate-limited.
 
 ## Run the checks
 
@@ -364,7 +372,10 @@ No Twilio account and no AI model key are required for this:
 ```bash
 npm install
 npm test
+npm run eval
 ```
+
+`npm run eval` runs 10 zero-spend end-to-end Conversation Relay scenarios (English, Hindi, Hinglish, mid-call language switching, two-turn callback confirmation, barge-in truncation, DTMF `0`/`1`/`2`, 429/timeout fallback, and the digit-leak guard) and prints a Langfuse-compatible scorecard (`reply_grounded`, `hindi_reply_match`, `no_digit_leak`, and latency). GitHub Actions runs `npm test`, `npm run eval`, and a secret-pattern check on every push and pull request.
 
 The tests read the shop JSON directly (stock, price, orders, hours, callbacks), open a local WebSocket that pretends to be Conversation Relay with a stand-in model, and check the simulated caller, the `/api/simulate` live-model spend guard, the `/demo` page, and the optional Langfuse no-op path. They do not make a phone call, they do not spend API credit, and they do not call the real Langfuse service.
 
