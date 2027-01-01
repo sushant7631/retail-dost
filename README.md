@@ -338,6 +338,8 @@ Other limits:
 - We wait until the full answer is ready before we speak. The Twilio sample streams word by word, which is faster, but a wrong number could already have been said. Short answers keep the wait small.
 - If the model types a digit anyway, that sentence is not spoken. The caller hears a request to repeat the product or the order number.
 - A fact question (price, stock, order, hours) is not answered from the model's memory. If it does not call a tool, the caller is asked to say the product or order number again.
+- Each live phone call ends after 180 seconds. Fifteen seconds before that, Retail Dost says a short goodbye in the caller's language, English or Hinglish (also used for Hindi callers). Then it sends Twilio Conversation Relay's end message, and Twilio hangs up. Set `MAX_CALL_SECONDS` to a whole number from 1 to 14400 to change the limit; missing or invalid values use 180. `<Connect>` has no `timeLimit` attribute, so the server keeps this timer.
+- One caller can place ten calls in ten minutes. Further calls hear a short message asking them to try again later. The browser preview of `/twiml` and the `/demo` page are not counted.
 - Two callbacks saved at the exact same moment can overwrite each other. That is unlikely for a single demo line.
 - Callbacks on Railway disappear on a new deploy unless you attach a disk.
 
